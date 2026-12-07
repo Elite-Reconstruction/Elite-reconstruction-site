@@ -36,7 +36,7 @@ S = {
    title="Water Damage Restoration in Cleveland & North Houston, TX | 24/7",
    desc="24/7 water damage restoration in Cleveland, Humble, Livingston & North Houston. Extraction, drying and full rebuild. We work directly with your insurance.",
    h1a="Water in your home?", h1b="Stop it before it's mold.",
-   sub="Burst pipe, roof leak, water heater, flood — we extract it, dry the structure and rebuild what's damaged. We bill your insurance directly.",
+   sub="Burst pipe, roof leak, water heater, flood — we extract it, dry the structure and rebuild what's damaged. We work with your insurance carrier.",
    ticks=["24/7 crews", "Insurance handled", "Cleanup + rebuild"], formH="Send a crew",
    q=("Is water still coming in?", ["Yes — it's active now", "No — it's stopped"]),
    pl="Every hour counts", ph="Water spreads fast. Mold follows.",
@@ -293,7 +293,7 @@ class Site:
 <div class="grid" style="margin-top:44px"><div class="stat"><div class="h">24/7</div><div class="muted">Emergency response</div></div><div class="stat"><div class="h">20+</div><div class="muted">Years of experience</div></div><div class="stat"><div class="h">{len(AREAS)}</div><div class="muted">Towns served</div></div><div class="stat"><div class="h">1</div><div class="muted">Crew, start to finish</div></div></div>
 </div></section>
 <section class="sec" id="process"><div class="wrap"><div class="head"><span class="lbl">Insurance claims, handled</span><h2 class="h h2">You call once. We handle the rest.</h2></div>
-{self.steps([('Call us 24/7', 'A crew is dispatched to stop the damage spreading.'), ('We document it', 'Photos, moisture readings and a detailed scope.'), ('We work your claim', 'Direct with your adjuster. You pay your deductible.'), ('We rebuild', 'Same crew, start to finish. Home again.')], '#6B9BFF')}</div></section>
+{self.steps([('Call us 24/7', 'A crew is dispatched to stop the damage spreading.'), ('We document it', 'Photos, moisture readings and a detailed scope.'), ('We work your claim', 'We work with your insurance carrier and adjuster.'), ('We rebuild', 'Same crew, start to finish. Home again.')], '#6B9BFF')}</div></section>
 {self.gallery_strip(d, 'Recent projects', limit=6)}
 <div class="alt">{self.reviews('Rebuilding lives.')}</div>
 <section class="sec"><div class="wrap"><div class="head"><span class="lbl">Service areas</span><h2 class="h h2">East Texas &amp; North Houston</h2></div><div class="areas">{areas}</div></div></section>
@@ -308,7 +308,7 @@ class Site:
         if town:
             return self.service_town(k, town)
         d = 1
-        stats ="".join(f'<div><div class="h" style="font-size:30px">{a}</div><div class="muted" style="font-size:14px;margin-top:4px">{b}</div></div>' for a, b in [("24/7", "Emergency crews"), ("Direct", "Insurance billing"), ("20+", "Years experience"), ("Local", "Cleveland, TX based")])
+        stats ="".join(f'<div><div class="h" style="font-size:30px">{a}</div><div class="muted" style="font-size:14px;margin-top:4px">{b}</div></div>' for a, b in [("24/7", "Emergency crews"), ("Insurance", "We work with your carrier"), ("20+", "Years experience"), ("Local", "Cleveland, TX based")])
         lst = "".join(f'<div><span style="color:{s["tint"]}">✓</span>{e(t)}</div>' for t in s["list"])
         others = "".join(f'<a href="{self.u(S[o]["path"], d)}">{e(S[o]["name"])}</a>' for o in ORDER if o != k)
         body = f"""<section class="gridbg" style="--tint:{s['lbl']}">
@@ -408,7 +408,7 @@ class Site:
 <section class="sec alt"><div class="wrap split" style="align-items:center">
 <div class="head" style="flex:1 1 440px;margin:0"><span class="lbl">Your neighbors, not a franchise</span><h2 class="h h2">Why {name} calls Elite</h2>
 <p class="muted" style="margin:0;font-size:18px">Our shop is at {ADDRESS['street']} in {ADDRESS['city']} — we know East Texas homes, Gulf storms and summer humidity. We respond to homes across {name} day or night, handle the insurance paperwork, and rebuild with the same crew that did the cleanup.</p>
-<div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to {name}</div><div><span style="color:var(--blue)">✓</span> Direct insurance billing</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to {name}</div><div><span style="color:var(--blue)">✓</span> We work with your insurance carrier</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
 {self.form(d, name + ' page')}
 </div></section>
 {self.faq(faq, name + ' FAQ')}
