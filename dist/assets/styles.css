@@ -137,3 +137,6 @@ dialog.lb{max-width:min(1100px,94vw);padding:0;border:1px solid var(--line);bord
 dialog.lb::backdrop{background:rgba(0,0,0,.85)}
 dialog.lb img{display:block;max-width:100%;max-height:80vh;margin:0 auto}
 .lbbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 10px 10px 18px;font-weight:600}
+.rebuild{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:24px 48px!important}
+.rlist{list-style:none;margin:0;padding:0;flex:2 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 28px}
+.rlist li{display:flex;gap:12px;font-size:17px;font-weight:600;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}

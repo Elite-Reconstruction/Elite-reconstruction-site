@@ -284,7 +284,8 @@ class Site:
 <section class="sec" id="services"><div class="wrap">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;margin-bottom:40px"><div class="head" style="margin:0"><span class="lbl">What we do</span><h2 class="h h2">Every disaster.<br>One crew.</h2></div><p class="muted" style="margin:0;max-width:400px;font-size:17px">From the first call to the final coat of paint — no hand-offs, no second contractor.</p></div>
 <div class="bento">{self.tile('water', d, True)}{self.tile('fire', d)}{self.tile('mold', d)}{self.tile('storm', d)}{self.tile('bio', d)}
-<div class="glass tile wide"><span class="h" style="font-size:40px;color:var(--blue)">ER</span><h3 class="h" style="font-size:24px">Rebuild &amp; remodel</h3><p style="margin:0;color:var(--soft)">Drywall, floors, kitchens, baths — done right.</p></div></div>
+<div class="glass tile wide rebuild"><div style="display:flex;flex-direction:column;gap:12px;flex:1 1 280px"><span class="h" style="font-size:40px;color:var(--blue)">ER</span><h3 class="h" style="font-size:24px">Rebuild &amp; remodel</h3><span class="chip glass" style="align-self:flex-start;font-size:13px">Residential &amp; commercial</span></div>
+<ul class="rlist">{''.join(f'<li><span style="color:var(--blue)">✓</span>{t}</li>' for t in ['Complete rebuild services', 'Kitchen remodels', 'Bathroom remodels', 'Whole-house remodels'])}</ul></div></div>
 </div></section>
 <section class="sec alt" id="why"><div class="wrap">
 <div class="head"><span class="lbl">Why Elite</span><h2 class="h h2">Most companies dry it out and leave.</h2><p class="muted" style="margin:0;font-size:19px">Then you're on your own finding someone to rebuild. Not with us.</p></div>
