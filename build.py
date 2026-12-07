@@ -13,7 +13,7 @@ PHONE = "(281) 407-4859"            # your real business phone
 EMAIL = "office@elite-reconstruction.com"
 DOMAIN = "https://elite-reconstruction.com"
 ADDRESS = {"street": "500 Bardash St", "city": "Cleveland", "region": "TX", "zip": "77327"}
-AREAS = ["Cleveland", "Livingston", "Onalaska", "Shepherd", "Cold Spring",
+AREAS = ["Cleveland", "Livingston", "Onalaska", "Shepherd", "Coldspring",
          "Splendora", "New Caney", "Porter", "Humble", "North Houston"]
 # ------------------------------------------
 
@@ -105,6 +105,9 @@ TOWN_SERVICES = ["bio"]   # services that also get a landing page per town
 class Site:
     def __init__(self, preview):
         self.preview = preview
+
+    def ic(self, k, size, depth):
+        return f'<img src="{self.u("assets/icons/" + k + ".png", depth)}" width="{size}" height="{size}" alt="" style="width:{size}px;height:{size}px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">'
 
     # link from the current page (at `depth` folders deep) to a site path like "water-damage/"
     def u(self, path, depth):
@@ -236,7 +239,7 @@ class Site:
         s = S[k]
         href = self.u(s['path'] + slug(town) + "/" if town and k in TOWN_SERVICES else s['path'], depth)
         return f"""<a href="{href}" class="glass tile{' big' if big else ''}" style="background:radial-gradient(110% 85% at 100% 0%, rgba({s['glow']},{'.35' if big else '.26'}), rgba(255,255,255,.03) 62%)">
-{ic(k, 56 if big else 40)}<div style="display:flex;flex-direction:column;gap:12px"><h3 class="h" style="font-size:{40 if big else 24}px">{e(s['name'])}</h3><p style="margin:0;color:var(--soft)">{e(s['short'])}</p><span style="font-weight:700;color:{s['lbl']}">Learn more →</span></div></a>"""
+{self.ic(k, 76 if big else 56, depth)}<div style="display:flex;flex-direction:column;gap:12px"><h3 class="h" style="font-size:{40 if big else 24}px">{e(s['name'])}</h3><p style="margin:0;color:var(--soft)">{e(s['short'])}</p><span style="font-weight:700;color:{s['lbl']}">Learn more →</span></div></a>"""
 
     def crumb(self, depth, items):
         parts = [f'<a href="{self.u("", depth)}">Home</a>'] + [f'<a href="{self.u(p, depth)}">{e(n)}</a>' if p else e(n) for n, p in items]
@@ -264,7 +267,7 @@ class Site:
     def home(self):
         d = 0
         faq = [("How fast can you get here?", "We answer 24/7 and dispatch a crew right away."), ("Will insurance cover it?", "Most sudden water, fire and storm damage is covered. We document everything and work with your adjuster."), ("Do I have to use my insurer's preferred company?", "No. In Texas, you choose who works on your home."), ("Do you really do the rebuild too?", "Yes. Cleanup, drying and full reconstruction — one team.")]
-        chips = "".join(f'<a href="{self.u(S[k]["path"], d)}" class="glass chip">{ic(k, 16)}{e(S[k]["name"].split(" ")[0])}</a>' for k in ORDER)
+        chips = "".join(f'<a href="{self.u(S[k]["path"], d)}" class="glass chip">{self.ic(k, 22, d)}{e(S[k]["name"].split(" ")[0])}</a>' for k in ORDER)
         areas = "".join(f'<a href="{self.u("service-areas/" + slug(a) + "/", d)}">{a}</a>' for a in AREAS)
         body = f"""<section class="gridbg">
 <div class="glow" aria-hidden="true" style="right:-200px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.45),transparent 62%)"></div>
@@ -312,7 +315,7 @@ class Site:
 <div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({s['glow']},.38),transparent 62%)"></div>
 <div class="wrap" style="position:relative;padding-top:20px">{self.crumb(d, [(s['name'], '')])}</div>
 <div class="wrap hero" style="padding-top:40px">
-<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{ic(k, 16)}{e(s['name'])} · Cleveland &amp; North Houston</span>
+<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{self.ic(k, 24, d)}{e(s['name'])} · Cleveland &amp; North Houston</span>
 <h1 class="h h1" style="font-size:clamp(40px,5.6vw,66px)">{e(s['h1a'])}<br><span style="color:{s['tint']}">{e(s['h1b'])}</span></h1>
 <p class="lead">{e(s['sub'])}</p>
 <a class="btn" href="{TEL}" style="align-self:flex-start">Call 24/7 — {e(PHONE)}</a>
@@ -348,7 +351,7 @@ class Site:
 <div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({s['glow']},.32),transparent 62%)"></div>
 <div class="wrap" style="position:relative;padding-top:20px">{self.crumb(d, [(s['name'], s['path']), (town + ', TX', '')])}</div>
 <div class="wrap hero" style="padding-top:40px">
-<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{ic(k, 16)}{e(s['name'])} · {town}, TX</span>
+<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{self.ic(k, 24, d)}{e(s['name'])} · {town}, TX</span>
 <h1 class="h h1" style="font-size:clamp(38px,5.2vw,62px)">{e(s['name'])} in<br><span style="color:{s['tint']}">{town}, TX</span></h1>
 <p class="lead">{e(s['sub'])} Our crew is based in {ADDRESS['city']} and responds to {town} day or night.</p>
 <a class="btn" href="{TEL}" style="align-self:flex-start">Call 24/7 — {e(PHONE)}</a>
@@ -382,7 +385,7 @@ class Site:
 <section class="sec"><div class="wrap grid">{tiles}</div></section>
 {self.cta('Not sure if we cover you?', 'Call — if you are near Cleveland or North Houston, we probably do.')}"""
         return self.page("service-areas/", d, "Service Areas | Elite Reconstruction — Cleveland, Humble, Livingston & North Houston",
-                         "Elite Reconstruction serves Cleveland, Livingston, Onalaska, Shepherd, Cold Spring, Splendora, New Caney, Porter, Humble and North Houston, TX — 24/7.",
+                         "Elite Reconstruction serves Cleveland, Livingston, Onalaska, Shepherd, Coldspring, Splendora, New Caney, Porter, Humble and North Houston, TX — 24/7.",
                          body, [self.business(), self.bcschema([("Service areas", "service-areas/")])])
 
     def area(self, name):
