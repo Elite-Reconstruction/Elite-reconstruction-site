@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""Builds the Elite Reconstruction website.
+
+Edit the SETTINGS block, then run:  python3 build.py
+Output:  dist/     -> upload/deploy this folder to Netlify (clean URLs like /water-damage/)
+         preview/  -> same site with relative links, for previewing without a server
+"""
+import html, json, os, shutil, sys
+from datetime import date
+
+# ---------------- SETTINGS ----------------
+PHONE = "(281) 407-4859"            # your real business phone
+EMAIL = "office@elite-reconstruction.com"
+DOMAIN = "https://elite-reconstruction.com"
+ADDRESS = {"street": "500 Bardash St", "city": "Cleveland", "region": "TX", "zip": "77327"}
+AREAS = ["Cleveland", "Livingston", "Onalaska", "Shepherd", "Cold Spring",
+         "Splendora", "New Caney", "Porter", "Humble", "North Houston"]
+# ------------------------------------------
+
+TEL = "tel:+1" + "".join(c for c in PHONE if c.isdigit())
+PHONE_SET = any(c.isdigit() and c != "0" for c in PHONE)
+e = html.escape
+slug = lambda s: s.lower().replace(" ", "-") + "-tx"
+
+ICON = {
+ "water": '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="#2F7BFF" aria-hidden="true"><path d="M12 2.5s-6.5 7.2-6.5 12a6.5 6.5 0 0 0 13 0c0-4.8-6.5-12-6.5-12z"/></svg>',
+ "fire": '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="#FF6A1F" aria-hidden="true"><path d="M12 2c1 4-3 5.5-3 9.5a3 3 0 0 0 6 0c0-1.5-.6-2.5-1-3.5 2.5 1.5 4 4 4 6.5a6 6 0 0 1-12 0C6 9 11 7 12 2z"/></svg>',
+ "mold": '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="#3DBE5A" aria-hidden="true"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/><circle cx="18" cy="6" r="2"/><circle cx="7" cy="19" r="2"/></svg>',
+ "bio": '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="#FFD43B" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><circle cx="7.5" cy="15" r="4"/><circle cx="16.5" cy="15" r="4"/><circle cx="12" cy="12.4" r="1.6" fill="#FFD43B"/></svg>',
+ "storm": '<svg width="{s}" height="{s}" viewBox="0 0 24 24" fill="none" stroke="#C9D2E0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18M5 8h14M7 12h10M9 16h6M11 20h2"/></svg>',
+}
+ic = lambda k, s: ICON[k].replace("{s}", str(s))
+
+S = {
+ "water": dict(path="water-damage/", name="Water damage", glow="47,123,255", tint="#6B9BFF", lbl="#8FB2FF",
+   title="Water Damage Restoration in Cleveland & North Houston, TX | 24/7",
+   desc="24/7 water damage restoration in Cleveland, Humble, Livingston & North Houston. Extraction, drying and full rebuild. We work directly with your insurance.",
+   h1a="Water in your home?", h1b="Stop it before it's mold.",
+   sub="Burst pipe, roof leak, water heater, flood — we extract it, dry the structure and rebuild what's damaged. We bill your insurance directly.",
+   ticks=["24/7 crews", "Insurance handled", "Cleanup + rebuild"], formH="Send a crew",
+   q=("Is water still coming in?", ["Yes — it's active now", "No — it's stopped"]),
+   pl="Every hour counts", ph="Water spreads fast. Mold follows.",
+   pp="Water wicks into drywall, insulation and subfloors within hours. Left wet, mold can start in as little as 24–48 hours — and that's when a covered claim becomes a much bigger bill.",
+   list=["Emergency extraction & shut-off", "Moisture mapping with pro meters", "Commercial dehumidifiers & air movers", "Wet drywall, carpet & pad removal", "Photo documentation for your claim", "Full rebuild — drywall, floors, paint"],
+   steps=[("You call", "We answer 24/7 and dispatch a crew."), ("Extract & dry", "Water out, drying gear in, daily checks."), ("Claim handled", "We work directly with your adjuster."), ("We rebuild", "Same crew. No second contractor.")],
+   faq=[("Does insurance cover water damage?", "Sudden, accidental damage like a burst pipe usually is. We document everything and work with your adjuster."), ("What should I do right now?", "Shut off the main water valve, cut power to wet areas, move valuables up — then call us."), ("Can I choose my own restoration company?", "Yes. In Texas, you choose who works on your home — not your insurer.")],
+   cta="Don't let it sit another hour.", short="Burst pipes, roof leaks, floods. Extraction, drying, rebuild."),
+ "fire": dict(path="fire-damage/", name="Fire & smoke", glow="255,106,31", tint="#FF8A4C", lbl="#FFA26B",
+   title="Fire & Smoke Damage Restoration | Cleveland & North Houston, TX",
+   desc="Fire and smoke damage restoration near Cleveland & North Houston: board-up, soot and odor removal, and full reconstruction. We work with your insurance.",
+   h1a="After the fire,", h1b="we take it from here.",
+   sub="Board-up, soot and smoke cleanup, odor removal and full reconstruction — one local team working directly with your insurance company. You focus on your family.",
+   ticks=["Emergency board-up", "Insurance handled", "Cleanup + rebuild"], formH="Get help today",
+   q=("Can you stay in the home?", ["No — we need help now", "Yes, for now"]),
+   pl="The damage you can't see", ph="The flames are out. The damage isn't.",
+   pp="Soot is acidic — it etches surfaces, stains walls and gets into your HVAC. Water from firefighting adds its own damage. The sooner it's cleaned, the more can be saved.",
+   list=["Emergency board-up & roof tarping", "Soot & smoke residue cleaning", "Odor removal & air scrubbing", "Water cleanup from firefighting", "Detailed documentation for your claim", "Full reconstruction — framing to paint"],
+   steps=[("Secure", "Board-up and tarping to protect what's left."), ("Clean", "Soot, smoke, water and odor removal."), ("Claim", "We document and work with your adjuster."), ("Rebuild", "Full reconstruction by the same team.")],
+   faq=[("Is fire & smoke damage covered?", "Fire is a covered peril on most homeowners policies. We document the loss and work with your adjuster from day one."), ("Can smoke odor really be removed?", "Yes — with proper cleaning, air scrubbing and deodorization. Not air fresheners or paint."), ("Do you rebuild, or just clean?", "Both. Our construction crew handles the full rebuild — no second contractor.")],
+   cta="You don't have to do this alone.", short="Board-up, soot & odor removal, full rebuild."),
+ "mold": dict(path="mold-remediation/", name="Mold remediation", glow="61,190,90", tint="#6EE08A", lbl="#6EE08A",
+   title="Mold Remediation & Removal | Cleveland & North Houston, TX",
+   desc="Mold inspection and remediation near Cleveland, Humble & North Houston. We find the moisture source, remove the mold safely and rebuild.",
+   h1a="See it? Smell it?", h1b="Gone for good.",
+   sub="Bleach and paint only hide it. We find the moisture source, contain the area, remove the mold safely and rebuild — so it doesn't come back.",
+   ticks=["Free inspection", "Source found & fixed", "Repairs included"], formH="Book your inspection",
+   q=("Where is it?", ["Bathroom", "Walls / ceiling", "Attic", "Under sink / cabinets", "Not sure — I smell it"]),
+   pl="Warning signs", ph="What you see is the small part.",
+   pp="A musty smell, stains that keep coming back, peeling paint or a past leak are all signs. The rest usually hides behind drywall, under floors or in the attic.",
+   list=["Visual & moisture-meter inspection", "Containment so spores don't spread", "HEPA air filtration", "Removal of affected materials", "Fixing the leak or moisture source", "Rebuild — drywall, paint, flooring"],
+   steps=[("Inspect", "Find the mold and what's feeding it."), ("Contain", "Seal the area and filter the air."), ("Remove", "Safely remove and clean affected materials."), ("Restore", "Fix the source and rebuild like new.")],
+   faq=[("Can I just bleach it myself?", "Bleach lightens surface stains but doesn't fix the moisture or reach mold inside porous materials. It usually comes back."), ("Will insurance pay for mold removal?", "It depends on your policy and the cause. Mold from a sudden covered leak is more likely to be covered — we'll help you find out."), ("How long does it take?", "Most home jobs take a few days. You'll get a clear timeline at your inspection.")],
+   cta="Mold only spreads. Let's stop it.", short="Contain, remove, fix the source for good."),
+ "storm": dict(path="storm-damage/", name="Storm & roof", glow="200,210,225", tint="#DCE3EE", lbl="#C9D2E0",
+   title="Storm & Roof Damage Repair | Cleveland & North Houston, TX",
+   desc="Hail and wind damage repair, emergency tarping and roof replacement near Cleveland & North Houston. We document your claim and rebuild.",
+   h1a="Hail. Wind. Fallen trees.", h1b="We tarp it, fix it, rebuild it.",
+   sub="Storm damage gets worse with the next rain. We tarp and secure your home fast, document everything for your claim, and repair or replace your roof.",
+   ticks=["Emergency tarping", "Insurance handled", "Roof repair & replacement"], formH="Free roof inspection",
+   q=("Is water coming inside?", ["Yes", "No", "Not sure"]),
+   pl="After the storm", ph="Don't wait for the next rain.",
+   pp="Lifted shingles and small punctures let water in slowly — you may not see it until there's a ceiling stain or mold. A free inspection tells you exactly where you stand.",
+   list=["Emergency roof tarping & board-up", "Hail & wind damage inspection", "Photo documentation for your claim", "Roof repair & full replacement", "Interior water damage repair", "Siding, gutters & exterior repair"],
+   steps=[("Secure", "Tarping and board-up to stop more damage."), ("Inspect", "Roof and interior inspection with photos."), ("Claim", "We meet your adjuster and document the loss."), ("Rebuild", "Roof and interior restored by one crew.")],
+   faq=[("Is storm damage covered?", "Wind and hail damage is covered on most Texas homeowners policies, subject to your deductible."), ("Do I need to call insurance first?", "You can call us first — we can secure the home and help you document the damage for your claim."), ("Do you replace whole roofs?", "Yes. We handle residential roof repair and full replacement.")],
+   cta="Storm damage? Get it secured today.", short="Hail & wind damage, tarping, roof replacement."),
+ "bio": dict(path="biohazard-cleanup/", name="Biohazard cleanup", glow="245,196,0", tint="#FFD43B", lbl="#FFD43B",
+   title="Biohazard Cleanup | Trauma, Unattended Death & Sewage | Cleveland & North Houston, TX",
+   desc="24/7 biohazard cleanup near Cleveland, Humble & North Houston: trauma and crime scene cleanup, unattended death, blood and bodily fluids, sewage and hoarding. Discreet and compassionate.",
+   h1a="Biohazard cleanup.", h1b="Handled with care.",
+   sub="When something traumatic happens at home, you shouldn't have to clean it up. Our team safely removes and disinfects blood, bodily fluids and other biohazards — discreetly, respectfully, and with your insurance if it applies.",
+   ticks=["Available 24/7", "Discreet & respectful", "Insurance help"], formH="Talk to our team", formLbl="Confidential", formBtn="Request a callback",
+   q=("Type of situation", ["Trauma / crime scene", "Unattended death", "Blood or bodily fluids", "Sewage backup", "Hoarding", "Other"]),
+   pl="Why it takes professionals", ph="What looks clean often isn't.",
+   pp="Blood and bodily fluids can carry bloodborne pathogens, and they soak into flooring, drywall and subfloors far past what you can see. Proper cleanup means protective equipment, safe removal of contaminated materials, hospital-grade disinfection and correct disposal.",
+   list=["Trauma & crime scene cleanup", "Unattended death cleanup", "Blood & bodily fluid removal", "Sewage backup cleanup", "Hoarding & heavy-contamination cleanup", "Odor removal, disinfection & rebuild"],
+   steps=[("You call", "Speak with a real person, any hour. No pressure."), ("Assess", "A private, respectful walkthrough and a clear plan."), ("Remove & disinfect", "Safe removal, disinfection and proper disposal."), ("Restore", "We replace damaged materials so the room is livable again.")],
+   faq=[("Does insurance cover biohazard cleanup?", "It often can, depending on your policy and what happened. We'll help you check and work directly with your adjuster."), ("Can family members clean it themselves?", "We don't recommend it. Blood and bodily fluids can carry bloodborne pathogens, and contamination usually goes deeper than it looks. Let us handle it so your family doesn't have to."), ("Will my neighbors know?", "We work as discreetly as possible and keep your situation private."), ("Do you handle sewage backups?", "Yes. Sewage is a biohazard — we remove it, disinfect affected areas and rebuild what's damaged.")],
+   cta="You don't have to face this alone.", short="Trauma, unattended death, sewage & hoarding cleanup."),
+}
+ORDER = ["water", "fire", "mold", "storm", "bio"]
+TOWN_SERVICES = ["bio"]   # services that also get a landing page per town
+
+
+class Site:
+    def __init__(self, preview):
+        self.preview = preview
+
+    # link from the current page (at `depth` folders deep) to a site path like "water-damage/"
+    def u(self, path, depth):
+        if not self.preview:
+            return "/" + path
+        rel = "../" * depth + path
+        if rel == "" or rel.endswith("/"):
+            rel += "index.html"
+        return rel
+
+    def page(self, path, depth, title, desc, body, schema=None, noindex=False):
+        u = lambda p: self.u(p, depth)
+        canon = DOMAIN + "/" + path
+        ld = "".join(f'<script type="application/ld+json">{json.dumps(s, ensure_ascii=False)}</script>' for s in (schema or []))
+        cur = lambda p: ' aria-current="page"' if p == path else ""
+        tel = TEL
+        phone = e(PHONE)
+        banner = '<div class="demo">Preview — reviews and photos are placeholders. Forms go live on Netlify.</div>' if self.preview else ""
+        return f"""<!DOCTYPE html>
+<html lang="en"{' data-preview' if self.preview else ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{canon}">
+{'<meta name="robots" content="noindex">' if noindex else ''}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{canon}">
+<meta property="og:image" content="{DOMAIN}/assets/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070B">
+<link rel="icon" type="image/png" href="{u('assets/favicon.png')}">
+<link rel="apple-touch-icon" href="{u('assets/apple-touch-icon.png')}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{u('assets/styles.css')}">
+{ld}
+</head>
+<body>
+{banner}
+<div class="navw"><div class="wrap">
+<header class="nav glass">
+<a href="{u('')}" aria-label="Elite Reconstruction home"><img src="{u('assets/logo-horizontal-dark.png')}" alt="Elite Reconstruction" width="720" height="218"></a>
+<nav class="links" aria-label="Main">
+<a href="{u('water-damage/')}"{cur('water-damage/')}>Water</a><a href="{u('fire-damage/')}"{cur('fire-damage/')}>Fire</a><a href="{u('mold-remediation/')}"{cur('mold-remediation/')}>Mold</a><a href="{u('storm-damage/')}"{cur('storm-damage/')}>Storm</a><a href="{u('biohazard-cleanup/')}"{cur('biohazard-cleanup/')}>Biohazard</a><a href="{u('gallery/')}"{cur('gallery/')}>Our Work</a><a href="{u('service-areas/')}"{cur('service-areas/')}>Service Areas</a>
+</nav>
+<div style="display:flex;gap:8px;align-items:center">
+<a class="callpill" href="{tel}" aria-label="Call {phone}"><span class="dot"></span><span class="num">{phone}</span></a>
+<button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<nav class="drawer" id="drawer" aria-label="Mobile">
+<a href="{u('water-damage/')}">Water damage</a><a href="{u('fire-damage/')}">Fire &amp; smoke</a><a href="{u('mold-remediation/')}">Mold remediation</a><a href="{u('storm-damage/')}">Storm &amp; roof</a><a href="{u('biohazard-cleanup/')}">Biohazard cleanup</a><a href="{u('gallery/')}">Our work</a><a href="{u('service-areas/')}">Service areas</a><a href="{u('')}#faq">FAQ</a><a href="{tel}">Call {phone}</a>
+</nav>
+</div></div>
+<main>
+{body}
+</main>
+<footer><div class="wrap">
+<div class="fcols">
+<img src="{u('assets/logo-full-dark.png')}" alt="Elite Reconstruction — Water, Fire, Mold, Storm" width="900" height="388" style="width:360px;height:auto">
+<div><span class="lbl">Contact</span><span>{ADDRESS['street']}<br>{ADDRESS['city']}, {ADDRESS['region']} {ADDRESS['zip']}</span><a href="{tel}" style="color:#fff;font-weight:700">{phone}</a><a href="mailto:{EMAIL}">{EMAIL}</a><span>Emergency service 24/7/365</span></div>
+<div><span class="lbl">Services</span>{''.join(f'<a href="{u(S[k]["path"])}">{e(S[k]["name"])}</a>' for k in ORDER)}<a href="{u('gallery/')}">Our work gallery</a></div>
+<div><span class="lbl">Areas</span>{''.join(f'<a href="{u("service-areas/" + slug(a) + "/")}">{a}</a>' for a in AREAS[:5])}<a href="{u('service-areas/')}">All service areas</a></div>
+</div>
+<div style="padding-bottom:32px;font-size:13px;color:#7C8799">© {date.today().year} Elite Reconstruction LLC · Rebuilding lives and restoring properties.</div>
+</div></footer>
+<div class="mbar"><a href="{tel}" style="background:var(--acc);color:#fff">Call 24/7</a><a href="#quote" style="border:1px solid rgba(255,255,255,.25)">Free inspection</a></div>
+<script src="{u('assets/site.js')}" defer></script>
+</body>
+</html>
+"""
+
+    # ---------- building blocks ----------
+    def form(self, depth, source, key=None):
+        s = S.get(key)
+        q = s["q"] if s else ("Damage type", ["Water", "Fire / smoke", "Mold", "Storm / roof", "Rebuild / remodel"])
+        opts = "".join(f"<option>{e(o)}</option>" for o in q[1])
+        thanks = self.u("thank-you/", depth)
+        return f"""<form class="glass lead" id="quote" name="inspection" method="POST" action="{'/thank-you/' if not self.preview else thanks}" data-thanks="{thanks}" data-netlify="true" netlify-honeypot="company" novalidate>
+<input type="hidden" name="form-name" value="inspection">
+<input type="hidden" name="source" value="{e(source)}">
+<p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lbl">{e(s.get('formLbl', 'Free inspection') if s else 'Free inspection')}</span><span style="font-size:12px;font-weight:700;color:#4ADE80">● Available 24/7</span></div>
+<h2 class="h" style="font-size:26px">{e(s['formH'] if s else 'Get help today')}</h2>
+<label class="fld">Name<input name="name" autocomplete="name" placeholder="Full name" required></label>
+<label class="fld">Phone<input name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" required></label>
+<div class="row2"><label class="fld">ZIP code<input name="zip" inputmode="numeric" autocomplete="postal-code" placeholder="77327"></label>
+<label class="fld">{e(q[0])}<select name="details">{opts}</select></label></div>
+<label class="fld">Insurance claim?<select name="insurance"><option>Yes</option><option>Not sure yet</option><option>No</option></select></label>
+<p class="err" aria-live="polite"></p>
+<button class="btn" type="submit" style="width:100%">{e(s.get('formBtn', 'Request inspection') if s else 'Request inspection')}</button>
+<p class="small">No cost. No obligation. Emergency? Call <a href="{TEL}" style="color:#fff;font-weight:700">{e(PHONE)}</a></p>
+</form>"""
+
+    def marquee(self, depth):
+        row = "".join(f'<a href="{self.u("service-areas/" + slug(a) + "/", depth)}" style="text-decoration:none"><span>{a}</span></a><b>◆</b>' for a in AREAS)
+        return f'<div class="mq" aria-label="Service areas"><div class="mqt">{row}<span aria-hidden="true" style="display:contents">{row}</span></div></div>'
+
+    def reviews(self, title):
+        cards = "".join('<figure class="glass rev"><span style="color:#FBBF24">★★★★★</span><blockquote>Your real Google review goes here — pick 3 of your best from your Business Profile.</blockquote><figcaption class="muted" style="font-weight:600">Customer name · Town</figcaption></figure>' for _ in range(3))
+        return f"""<section class="sec"><div class="wrap">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px"><div class="head" style="margin:0"><span class="lbl">Reviews</span><h2 class="h h2">{e(title)}</h2></div><span class="glass chip" style="font-size:15px"><span style="color:#FBBF24">★★★★★</span>&nbsp; Your Google rating goes here</span></div>
+<div class="grid">{cards}</div></div></section>"""
+
+    def faq(self, items, title, sid="faq"):
+        rows = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
+        return f'<section class="sec alt" id="{sid}"><div class="wrap split"><div class="head" style="flex:1 1 300px"><span class="lbl">FAQ</span><h2 class="h h2">{e(title)}</h2></div><div class="faq">{rows}</div></div></section>'
+
+    def cta(self, h, sub, big="24/7"):
+        return f"""<section class="sec"><div class="wrap"><div class="cta">
+<div class="h bg" aria-hidden="true">{big}</div>
+<div style="position:relative;display:flex;flex-direction:column;gap:12px"><h2 class="h" style="font-size:clamp(32px,4.2vw,50px)">{e(h)}</h2><p style="margin:0;font-size:18px;color:#DCE6FF">{e(sub)}</p></div>
+<a class="white" href="{TEL}">{e(PHONE)}</a>
+</div></div></section>"""
+
+    def steps(self, arr, tint):
+        out = []
+        for i, (t, d) in enumerate(arr):
+            last = i == 3
+            out.append(f'<div class="glass step"{f" style=\"border-color:{tint}88\"" if last else ""}><div class="h {"" if last else "outline"}" style="font-size:64px;{f"color:{tint}" if last else ""}">0{i+1}</div><h3>{e(t)}</h3><p>{e(d)}</p></div>')
+        return f'<div class="grid">{"".join(out)}</div>'
+
+    def tile(self, k, depth, big=False, town=None):
+        s = S[k]
+        href = self.u(s['path'] + slug(town) + "/" if town and k in TOWN_SERVICES else s['path'], depth)
+        return f"""<a href="{href}" class="glass tile{' big' if big else ''}" style="background:radial-gradient(110% 85% at 100% 0%, rgba({s['glow']},{'.35' if big else '.26'}), rgba(255,255,255,.03) 62%)">
+{ic(k, 56 if big else 40)}<div style="display:flex;flex-direction:column;gap:12px"><h3 class="h" style="font-size:{40 if big else 24}px">{e(s['name'])}</h3><p style="margin:0;color:var(--soft)">{e(s['short'])}</p><span style="font-weight:700;color:{s['lbl']}">Learn more →</span></div></a>"""
+
+    def crumb(self, depth, items):
+        parts = [f'<a href="{self.u("", depth)}">Home</a>'] + [f'<a href="{self.u(p, depth)}">{e(n)}</a>' if p else e(n) for n, p in items]
+        return '<nav class="crumb" aria-label="Breadcrumb">' + " › ".join(parts) + "</nav>"
+
+    # ---------- schema ----------
+    def business(self):
+        d = {"@context": "https://schema.org", "@type": "HomeAndConstructionBusiness", "name": "Elite Reconstruction LLC",
+             "url": DOMAIN + "/", "logo": DOMAIN + "/assets/logo-full-dark.png", "image": DOMAIN + "/assets/og-image.jpg",
+             "address": {"@type": "PostalAddress", "streetAddress": ADDRESS["street"], "addressLocality": ADDRESS["city"], "addressRegion": ADDRESS["region"], "postalCode": ADDRESS["zip"], "addressCountry": "US"},
+             "areaServed": [{"@type": "City", "name": a + ", TX"} for a in AREAS],
+             "openingHours": "Mo-Su 00:00-23:59", "email": EMAIL,
+             "description": "24/7 water, fire, mold, storm damage and biohazard cleanup, restoration and reconstruction."}
+        if PHONE_SET:
+            d["telephone"] = "+1" + "".join(c for c in PHONE if c.isdigit())
+        return d
+
+    def faqschema(self, items):
+        return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+
+    def bcschema(self, items):
+        return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": DOMAIN + "/" + p} for i, (n, p) in enumerate([("Home", "")] + items)]}
+
+    # ---------- pages ----------
+    def home(self):
+        d = 0
+        faq = [("How fast can you get here?", "We answer 24/7 and dispatch a crew right away."), ("Will insurance cover it?", "Most sudden water, fire and storm damage is covered. We document everything and work with your adjuster."), ("Do I have to use my insurer's preferred company?", "No. In Texas, you choose who works on your home."), ("Do you really do the rebuild too?", "Yes. Cleanup, drying and full reconstruction — one team.")]
+        chips = "".join(f'<a href="{self.u(S[k]["path"], d)}" class="glass chip">{ic(k, 16)}{e(S[k]["name"].split(" ")[0])}</a>' for k in ORDER)
+        areas = "".join(f'<a href="{self.u("service-areas/" + slug(a) + "/", d)}">{a}</a>' for a in AREAS)
+        body = f"""<section class="gridbg">
+<div class="glow" aria-hidden="true" style="right:-200px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.45),transparent 62%)"></div>
+<img src="{self.u('assets/er-mark-dark.png', d)}" alt="" aria-hidden="true" style="position:absolute;right:-40px;top:40px;width:min(620px,60vw);opacity:.07;pointer-events:none">
+<div class="wrap hero">
+<div><span class="lbl">— Restoration | Reconstruction —</span>
+<h1 class="h h1">We restore.<br><span style="color:var(--blue)">We rebuild.</span></h1>
+<p class="lead">Water, fire, mold, storm or biohazard — one local crew takes your home from emergency cleanup to move-in ready. We deal with your insurance company so you don't have to.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="{TEL}">Call 24/7 — {e(PHONE)}</a><a class="ghost" href="#quote">Free inspection →</a></div>
+<div class="chips">{chips}</div></div>
+{self.form(d, 'Home page')}
+</div></section>
+{self.marquee(d)}
+<section class="sec" id="services"><div class="wrap">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;margin-bottom:40px"><div class="head" style="margin:0"><span class="lbl">What we do</span><h2 class="h h2">Every disaster.<br>One crew.</h2></div><p class="muted" style="margin:0;max-width:400px;font-size:17px">From the first call to the final coat of paint — no hand-offs, no second contractor.</p></div>
+<div class="bento">{self.tile('water', d, True)}{self.tile('fire', d)}{self.tile('mold', d)}{self.tile('storm', d)}{self.tile('bio', d)}
+<div class="glass tile wide"><span class="h" style="font-size:40px;color:var(--blue)">ER</span><h3 class="h" style="font-size:24px">Rebuild &amp; remodel</h3><p style="margin:0;color:var(--soft)">Drywall, floors, kitchens, baths — done right.</p></div></div>
+</div></section>
+<section class="sec alt" id="why"><div class="wrap">
+<div class="head"><span class="lbl">Why Elite</span><h2 class="h h2">Most companies dry it out and leave.</h2><p class="muted" style="margin:0;font-size:19px">Then you're on your own finding someone to rebuild. Not with us.</p></div>
+<div class="cmp"><div class="glass" style="color:var(--mute)"><span class="lbl" style="color:#7C8799">Typical restoration company</span><div>✕ &nbsp;Cleans up, then leaves</div><div>✕ &nbsp;You find a separate contractor</div><div>✕ &nbsp;Two schedules, two invoices</div><div>✕ &nbsp;National call center</div></div>
+<div class="glass win"><span class="lbl">Elite Reconstruction</span><div><b>✓ &nbsp;Emergency cleanup and full rebuild</b></div><div><b>✓ &nbsp;One crew, start to finish</b></div><div><b>✓ &nbsp;We work directly with your insurer</b></div><div><b>✓ &nbsp;Local — {ADDRESS['street']}, {ADDRESS['city']} TX</b></div></div></div>
+<div class="grid" style="margin-top:44px"><div class="stat"><div class="h">24/7</div><div class="muted">Emergency response</div></div><div class="stat"><div class="h">20+</div><div class="muted">Years of experience</div></div><div class="stat"><div class="h">{len(AREAS)}</div><div class="muted">Towns served</div></div><div class="stat"><div class="h">1</div><div class="muted">Crew, start to finish</div></div></div>
+</div></section>
+<section class="sec" id="process"><div class="wrap"><div class="head"><span class="lbl">Insurance claims, handled</span><h2 class="h h2">You call once. We handle the rest.</h2></div>
+{self.steps([('Call us 24/7', 'A crew is dispatched to stop the damage spreading.'), ('We document it', 'Photos, moisture readings and a detailed scope.'), ('We work your claim', 'Direct with your adjuster. You pay your deductible.'), ('We rebuild', 'Same crew, start to finish. Home again.')], '#6B9BFF')}</div></section>
+{self.gallery_strip(d, 'Recent projects', limit=6)}
+<div class="alt">{self.reviews('Rebuilding lives.')}</div>
+<section class="sec"><div class="wrap"><div class="head"><span class="lbl">Service areas</span><h2 class="h h2">East Texas &amp; North Houston</h2></div><div class="areas">{areas}</div></div></section>
+{self.faq(faq, 'Straight answers.')}
+{self.cta('Damage gets worse by the hour.', 'Call now — day or night, we pick up.')}"""
+        return self.page("", d, "Elite Reconstruction | 24/7 Water, Fire, Mold & Storm Restoration — Cleveland, TX",
+                         "Local 24/7 water, fire, mold and storm damage restoration in Cleveland, Humble, Livingston & North Houston, TX. Cleanup and full rebuild — we work with your insurance.",
+                         body, [self.business(), self.faqschema(faq)])
+
+    def service(self, k, town=None):
+        s = S[k]
+        if town:
+            return self.service_town(k, town)
+        d = 1
+        stats ="".join(f'<div><div class="h" style="font-size:30px">{a}</div><div class="muted" style="font-size:14px;margin-top:4px">{b}</div></div>' for a, b in [("24/7", "Emergency crews"), ("Direct", "Insurance billing"), ("20+", "Years experience"), ("Local", "Cleveland, TX based")])
+        lst = "".join(f'<div><span style="color:{s["tint"]}">✓</span>{e(t)}</div>' for t in s["list"])
+        others = "".join(f'<a href="{self.u(S[o]["path"], d)}">{e(S[o]["name"])}</a>' for o in ORDER if o != k)
+        body = f"""<section class="gridbg" style="--tint:{s['lbl']}">
+<div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({s['glow']},.38),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px">{self.crumb(d, [(s['name'], '')])}</div>
+<div class="wrap hero" style="padding-top:40px">
+<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{ic(k, 16)}{e(s['name'])} · Cleveland &amp; North Houston</span>
+<h1 class="h h1" style="font-size:clamp(40px,5.6vw,66px)">{e(s['h1a'])}<br><span style="color:{s['tint']}">{e(s['h1b'])}</span></h1>
+<p class="lead">{e(s['sub'])}</p>
+<a class="btn" href="{TEL}" style="align-self:flex-start">Call 24/7 — {e(PHONE)}</a>
+<div class="ticks">{''.join(f'<span>✓ {e(t)}</span>' for t in s['ticks'])}</div></div>
+{self.form(d, s['name'] + ' page', k)}
+</div></section>
+<div class="alt" style="border-bottom:1px solid rgba(255,255,255,.06)"><div class="wrap grid" style="padding-top:30px;padding-bottom:30px">{stats}</div></div>
+<section class="sec" style="--tint:{s['lbl']}"><div class="wrap split">
+<div class="head" style="flex:1 1 420px;margin:0"><span class="lbl">{e(s['pl'])}</span><h2 class="h h2">{e(s['ph'])}</h2><p class="muted" style="margin:0;font-size:18px">{e(s['pp'])}</p></div>
+<div class="glass list" style="flex:1 1 420px">{lst}</div>
+</div></section>
+<section class="sec alt" style="--tint:{s['lbl']}"><div class="wrap"><div class="head"><span class="lbl">How it works</span><h2 class="h h2">Damage to done.</h2></div>{self.steps(s['steps'], s['tint'])}</div></section>
+{self.gallery_strip(d, 'Recent ' + s['name'].lower() + ' projects', svc=k) if k != 'bio' else ''}
+{self.reviews("Neighbors we've helped")}
+{self.faq(s['faq'], 'Quick answers')}
+{self.town_links(k, d) if k in TOWN_SERVICES else ''}
+<section class="sec" style="padding-bottom:0"><div class="wrap"><span class="lbl">Other services</span><div class="areas" style="margin-top:16px">{others}</div></div></section>
+{self.cta(s['cta'], ' · '.join(AREAS[:6]))}"""
+        return self.page(s["path"], d, s["title"], s["desc"], body, [self.business(), self.faqschema(s["faq"]), self.bcschema([(s["name"], s["path"])])])
+
+    def town_links(self, k, depth, skip=None):
+        s = S[k]
+        links = "".join(f'<a href="{self.u(s["path"] + slug(a) + "/", depth)}">{e(s["name"])} in {a}</a>' for a in AREAS if a != skip)
+        return f'<section class="sec" style="padding-bottom:0"><div class="wrap"><span class="lbl">{e(s["name"])} near you</span><div class="areas" style="margin-top:16px">{links}</div></div></section>'
+
+    def service_town(self, k, town):
+        """A landing page for one service in one town, e.g. /biohazard-cleanup/humble-tx/."""
+        s, d = S[k], 2
+        path = s["path"] + slug(town) + "/"
+        lst = "".join(f'<div><span style="color:{s["tint"]}">✓</span>{e(t)}</div>' for t in s["list"])
+        faq = [(f"Do you offer {s['name'].lower()} in {town}, TX?", f"Yes. We serve homes and businesses throughout {town} and nearby towns, 24 hours a day.")] + s["faq"]
+        body = f"""<section class="gridbg" style="--tint:{s['lbl']}">
+<div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({s['glow']},.32),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px">{self.crumb(d, [(s['name'], s['path']), (town + ', TX', '')])}</div>
+<div class="wrap hero" style="padding-top:40px">
+<div><span class="lbl" style="display:inline-flex;gap:10px;align-items:center">{ic(k, 16)}{e(s['name'])} · {town}, TX</span>
+<h1 class="h h1" style="font-size:clamp(38px,5.2vw,62px)">{e(s['name'])} in<br><span style="color:{s['tint']}">{town}, TX</span></h1>
+<p class="lead">{e(s['sub'])} Our crew is based in {ADDRESS['city']} and responds to {town} day or night.</p>
+<a class="btn" href="{TEL}" style="align-self:flex-start">Call 24/7 — {e(PHONE)}</a>
+<div class="ticks">{''.join(f'<span>✓ {e(t)}</span>' for t in s['ticks'])}</div></div>
+{self.form(d, s['name'] + ' — ' + town, k)}
+</div></section>
+<section class="sec" style="--tint:{s['lbl']}"><div class="wrap split">
+<div class="head" style="flex:1 1 420px;margin:0"><span class="lbl">{e(s['pl'])}</span><h2 class="h h2">{e(s['ph'])}</h2><p class="muted" style="margin:0;font-size:18px">{e(s['pp'])}</p></div>
+<div class="glass list" style="flex:1 1 420px">{lst}</div>
+</div></section>
+<section class="sec alt" style="--tint:{s['lbl']}"><div class="wrap"><div class="head"><span class="lbl">How it works</span><h2 class="h h2">What happens when you call</h2></div>{self.steps(s['steps'], s['tint'])}</div></section>
+{self.faq(faq, town + ' questions')}
+{self.town_links(k, d, skip=town)}
+<section class="sec" style="padding-bottom:0"><div class="wrap"><span class="lbl">More in {town}</span><div class="areas" style="margin-top:16px"><a href="{self.u('service-areas/' + slug(town) + '/', d)}">All services in {town}</a><a href="{self.u(s['path'], d)}">About our {e(s['name'].lower())}</a></div></div></section>
+{self.cta(s['cta'], f'Serving {town} and nearby towns, 24 hours a day.')}"""
+        title = f"{s['name']} in {town}, TX | 24/7 | Elite Reconstruction"
+        desc = f"24/7 {s['name'].lower()} in {town}, TX — trauma, unattended death, blood and bodily fluids, sewage and hoarding. Local, discreet crew from {ADDRESS['city']}, TX." if k == "bio" else s["desc"]
+        return self.page(path, d, title, desc, body, [self.business(), self.faqschema(faq), self.bcschema([(s["name"], s["path"]), (town + ", TX", path)])])
+
+    def areas_index(self):
+        d = 1
+        tiles = "".join(f'<a href="{self.u("service-areas/" + slug(a) + "/", d)}" class="glass tile" style="padding:28px;display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="h" style="font-size:22px">{a}</span><span style="color:var(--blue);font-weight:700">→</span></a>' for a in AREAS)
+        body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
+<div class="wrap hero" style="padding-top:20px">
+<div>{self.crumb(d, [('Service areas', '')])}
+<h1 class="h h1" style="margin-top:20px;font-size:clamp(40px,5.6vw,66px)">Where we work</h1>
+<p class="lead">Based in Cleveland, TX and serving homeowners across East Texas and North Houston, 24/7.</p>
+<a class="btn" href="{TEL}" style="align-self:flex-start">Call 24/7 — {e(PHONE)}</a></div>
+{self.form(d, 'Service areas page')}
+</div></section>
+<section class="sec"><div class="wrap grid">{tiles}</div></section>
+{self.cta('Not sure if we cover you?', 'Call — if you are near Cleveland or North Houston, we probably do.')}"""
+        return self.page("service-areas/", d, "Service Areas | Elite Reconstruction — Cleveland, Humble, Livingston & North Houston",
+                         "Elite Reconstruction serves Cleveland, Livingston, Onalaska, Shepherd, Cold Spring, Splendora, New Caney, Porter, Humble and North Houston, TX — 24/7.",
+                         body, [self.business(), self.bcschema([("Service areas", "service-areas/")])])
+
+    def area(self, name):
+        d, path = 2, "service-areas/" + slug(name) + "/"
+        faq = [(f"Do you offer emergency service in {name}?", f"Yes — we answer 24/7 and send a crew to {name} day or night."),
+               ("Do you work with my insurance?", "Yes. We document the damage and work directly with your adjuster."),
+               (f"What areas near {name} do you serve?", ", ".join(a for a in AREAS if a != name) + ".")]
+        tiles = "".join(self.tile(k, d, town=name) for k in ORDER)
+        near = "".join(f'<a href="{self.u("service-areas/" + slug(a) + "/", d)}">{a}</a>' for a in AREAS if a != name)
+        body = f"""<section class="gridbg">
+<div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px;padding-bottom:96px;display:flex;flex-direction:column;gap:24px">
+{self.crumb(d, [('Service areas', 'service-areas/'), (name + ', TX', '')])}
+<span class="lbl" style="margin-top:28px">— Local to {name}, Texas —</span>
+<h1 class="h h1" style="font-size:clamp(38px,5.4vw,64px);max-width:980px">Water, fire &amp; mold restoration in <span style="color:var(--blue)">{name}, TX</span></h1>
+<p class="lead" style="max-width:760px">When disaster hits a {name} home, Elite Reconstruction is on the way 24/7 — from emergency cleanup to the final rebuild. We work directly with your insurance company, one local crew start to finish.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="{TEL}">Call 24/7 — {e(PHONE)}</a><a class="ghost" href="#quote">Free inspection →</a></div>
+</div></section>
+<section class="sec"><div class="wrap"><div class="head"><span class="lbl">Services in {name}</span><h2 class="h h2">What we fix</h2></div><div class="grid">{tiles}</div></div></section>
+<section class="sec alt"><div class="wrap split" style="align-items:center">
+<div class="head" style="flex:1 1 440px;margin:0"><span class="lbl">Your neighbors, not a franchise</span><h2 class="h h2">Why {name} calls Elite</h2>
+<p class="muted" style="margin:0;font-size:18px">Our shop is at {ADDRESS['street']} in {ADDRESS['city']} — we know East Texas homes, Gulf storms and summer humidity. We respond to homes across {name} day or night, handle the insurance paperwork, and rebuild with the same crew that did the cleanup.</p>
+<div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to {name}</div><div><span style="color:var(--blue)">✓</span> Direct insurance billing</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
+{self.form(d, name + ' page')}
+</div></section>
+{self.faq(faq, name + ' FAQ')}
+<section class="sec" style="padding-bottom:0"><div class="wrap"><span class="lbl">Also serving</span><div class="areas" style="margin-top:16px">{near}</div></div></section>
+{self.cta(f"Damage in {name}? We're close by.", 'Call now — 24 hours a day, 7 days a week.')}"""
+        return self.page(path, d, f"Water, Fire & Mold Restoration in {name}, TX | Elite Reconstruction",
+                         f"24/7 water damage, fire, mold and storm restoration in {name}, TX. Local crew from Cleveland, TX — cleanup and full rebuild, insurance handled.",
+                         body, [self.business(), self.faqschema(faq), self.bcschema([("Service areas", "service-areas/"), (name + ", TX", path)])])
+
+    def thanks(self):
+        d = 1
+        body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:80px;padding-bottom:120px;display:flex;flex-direction:column;gap:24px;max-width:820px">
+<span class="lbl" style="color:#4ADE80">Request received</span>
+<h1 class="h h1" style="font-size:clamp(40px,5.6vw,64px)">Thank you. We're on it.</h1>
+<p class="lead">Our team will call you back shortly. If water is still coming in, there's fire or smoke, or it's an emergency, call us right now — we answer 24/7.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="{TEL}">Call 24/7 — {e(PHONE)}</a><a class="ghost" href="{self.u('', d)}">Back to home</a></div>
+</div></section>"""
+        return self.page("thank-you/", d, "Thank You | Elite Reconstruction", "We received your request.", body, noindex=True)
+
+    def notfound(self):
+        body = f"""<section class="gridbg"><div class="wrap" style="padding-top:80px;padding-bottom:120px;display:flex;flex-direction:column;gap:24px">
+<h1 class="h h1">Page not found</h1><p class="lead">That page doesn't exist — but we can still help.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="{TEL}">Call 24/7 — {e(PHONE)}</a><a class="ghost" href="/">Go to home</a></div></div></section>"""
+        return self.page("404", 0, "Page Not Found | Elite Reconstruction", "Page not found.", body, noindex=True)
+
+    # ---------- gallery ----------
+    def gitem(self, it, depth):
+        svc = S.get(it["svc"], {"name": it["svc"].title(), "lbl": "#8FB2FF"})
+        meta = f'<figcaption class="gcap"><b>{e(it["title"])}</b><span>{e(it["town"])}, TX · <span style="color:{svc["lbl"]}">{e(svc["name"])}</span></span></figcaption>'
+        if it.get("placeholder"):
+            meta = f'<figcaption class="gcap"><b><span style="color:#FBBF24">Placeholder</span> · {e(it["title"])}</b><span>Replace with a real job photo</span></figcaption>'
+            return f"""<figure class="glass gitem" data-svc="{it['svc']}"><div class="ba"><div class="phimg after">After photo</div><div class="phimg before">Before photo</div><span class="ba-tag l">Before</span><span class="ba-tag r">After</span><span class="ba-line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Before and after slider: {e(it['title'])}"></div>{meta}</figure>"""
+        src = lambda k: self.u("assets/gallery/" + it["out"][k], depth)
+        if "before" in it["out"] and "after" in it["out"]:
+            return f"""<figure class="glass gitem" data-svc="{it['svc']}"><div class="ba"><img src="{src('after')}" alt="After: {e(it['title'])}" loading="lazy"><img class="before" src="{src('before')}" alt="Before: {e(it['title'])}" loading="lazy"><span class="ba-tag l">Before</span><span class="ba-tag r">After</span><span class="ba-line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Before and after slider: {e(it['title'])}"></div>{meta}</figure>"""
+        k = next(iter(it["out"]))
+        return f"""<figure class="glass gitem" data-svc="{it['svc']}"><button class="gsingle" type="button" data-full="{src(k)}" data-cap="{e(it['title'])} — {e(it['town'])}, TX" aria-label="Enlarge photo: {e(it['title'])}"><img src="{src(k)}" alt="{e(it['title'])}" loading="lazy"></button>{meta}</figure>"""
+
+    def gallery_grid(self, depth, svc=None, limit=None):
+        items = [it for it in self.gal if svc is None or it["svc"] == svc]
+        if limit:
+            items = items[:limit]
+        return f'<div class="gal">{"".join(self.gitem(it, depth) for it in items)}</div>' if items else ""
+
+    def gallery_strip(self, depth, title, svc=None, limit=3, alt=False):
+        grid = self.gallery_grid(depth, svc, limit)
+        if not grid:
+            return ""
+        link = self.u("gallery/", depth) + (f"#{svc}" if svc else "")
+        return f"""<section class="sec{' alt' if alt else ''}"><div class="wrap">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px"><div class="head" style="margin:0"><span class="lbl">Our work</span><h2 class="h h2">{e(title)}</h2></div><a class="ghost" href="{link}">See the full gallery →</a></div>
+{grid}</div></section>"""
+
+    def gallery_page(self):
+        d = 1
+        svcs = [k for k in ORDER if any(it["svc"] == k for it in self.gal)]
+        chips = '<button type="button" data-filter="all" aria-pressed="true">All work</button>' + "".join(f'<button type="button" data-filter="{k}" aria-pressed="false">{e(S[k]["name"])}</button>' for k in svcs)
+        body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px;padding-bottom:72px;display:flex;flex-direction:column;gap:22px">
+{self.crumb(d, [('Our work', '')])}
+<span class="lbl" style="margin-top:24px">— Before | After —</span>
+<h1 class="h h1" style="font-size:clamp(40px,5.6vw,66px)">Our work speaks<br><span style="color:var(--blue)">for itself.</span></h1>
+<p class="lead">Real homes across Cleveland, Humble, Livingston and North Houston. Drag the slider on any photo to see the before and after.</p>
+</div></section>
+<section class="sec" style="padding-top:48px"><div class="wrap">
+<div class="filters" role="group" aria-label="Filter by service">{chips}</div>
+{self.gallery_grid(d)}
+<p class="muted gempty" hidden>No photos in this category yet.</p>
+</div></section>
+{self.cta('Want results like these?', 'Call now — free inspection, 24/7.')}
+<dialog class="lb" id="lb"><div class="lbbar"><span id="lbcap"></span><button class="ghost" type="button" id="lbclose" style="min-height:44px">Close</button></div><img id="lbimg" alt=""></dialog>"""
+        return self.page("gallery/", d, "Our Work — Before & After Gallery | Elite Reconstruction",
+                         "Before and after photos of water, fire, mold and storm damage restoration by Elite Reconstruction in Cleveland, Humble, Livingston and North Houston, TX.",
+                         body, [self.business(), self.bcschema([("Our work", "gallery/")])])
+
+    def build(self, out):
+        if os.path.exists(out):
+            shutil.rmtree(out)
+        shutil.copytree(os.path.join(HERE, "src", "assets"), os.path.join(out, "assets"))
+        self.gal = load_gallery(os.path.join(out, "assets", "gallery"))
+        pages = {"": self.home(), "service-areas/": self.areas_index(), "gallery/": self.gallery_page(), "thank-you/": self.thanks()}
+        for k in ORDER:
+            pages[S[k]["path"]] = self.service(k)
+        for a in AREAS:
+            pages["service-areas/" + slug(a) + "/"] = self.area(a)
+            for k in TOWN_SERVICES:
+                pages[S[k]["path"] + slug(a) + "/"] = self.service(k, a)
+        for p, content in pages.items():
+            os.makedirs(os.path.join(out, p), exist_ok=True)
+            open(os.path.join(out, p, "index.html"), "w").write(content)
+        if not self.preview:
+            open(os.path.join(out, "404.html"), "w").write(self.notfound())
+            urls = [p for p in pages if p != "thank-you/"]
+            today = date.today().isoformat()
+            sm = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{today}</lastmod></url>" for p in urls)
+            open(os.path.join(out, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>\n')
+            open(os.path.join(out, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
+        return len(pages)
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# Shown only until real photos are added to src/gallery/
+PLACEHOLDERS = [("water", "Humble", "Kitchen water damage rebuild"), ("fire", "Cleveland", "Living room fire restoration"),
+                ("mold", "Livingston", "Bathroom mold remediation"), ("storm", "Porter", "Roof replacement after hail"),
+                ("water", "New Caney", "Flooded bedroom rebuild"), ("fire", "Splendora", "Smoke damage cleanup"),
+                ("mold", "Shepherd", "Attic mold removal"), ("storm", "Humble", "Wind damage repair"),
+                ("water", "Cleveland", "Burst pipe repair")]
+
+
+def load_gallery(out_dir):
+    """Reads photos from src/gallery/. File name format:
+         service__town__short-title__before.jpg   and   ...__after.jpg   (a before/after pair)
+         service__town__short-title.jpg                                  (a single photo)
+       service is one of: water, fire, mold, storm, bio.  Example: water__humble__kitchen-rebuild__before.jpg
+       Photos are resized for the web automatically."""
+    src = os.path.join(HERE, "src", "gallery")
+    files = sorted(f for f in os.listdir(src) if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png", ".webp")) if os.path.isdir(src) else []
+    items = {}
+    for f in files:
+        parts = os.path.splitext(f)[0].split("__")
+        if len(parts) < 3:
+            print(f"Skipping gallery photo with unexpected name: {f}", file=sys.stderr)
+            continue
+        svc, town, title = parts[0].lower(), parts[1], parts[2]
+        kind = parts[3].lower() if len(parts) > 3 else "photo"
+        it = items.setdefault((svc, town, title), {"svc": svc, "town": town.replace("-", " ").title(), "title": title.replace("-", " ").capitalize(), "files": {}, "out": {}})
+        it["files"][kind] = f
+    if not items:
+        return [{"svc": s, "town": t, "title": ti, "placeholder": True} for s, t, ti in PLACEHOLDERS]
+    from PIL import Image, ImageOps
+    os.makedirs(out_dir, exist_ok=True)
+    for it in items.values():
+        for kind, f in it["files"].items():
+            name = os.path.splitext(f)[0] + ".jpg"
+            im = ImageOps.exif_transpose(Image.open(os.path.join(src, f))).convert("RGB")
+            im.thumbnail((1600, 1600))
+            im.save(os.path.join(out_dir, name), quality=82, optimize=True, progressive=True)
+            it["out"][kind] = name
+    return list(items.values())
+
+
+if __name__ == "__main__":
+    n = Site(False).build(os.path.join(HERE, "dist"))
+    Site(True).build(os.path.join(HERE, "preview"))
+    print(f"Built {n} pages into dist/ and preview/")
+    if not PHONE_SET:
+        print("NOTE: PHONE is still a placeholder — set it in SETTINGS before going live.", file=sys.stderr)
