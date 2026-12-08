@@ -59,10 +59,10 @@
 <div class="head" style="flex:1 1 440px;margin:0"><span class="lbl">Your neighbors, not a franchise</span><h2 class="h h2">Why New Caney calls Elite</h2>
 <p class="muted" style="margin:0;font-size:18px">Our shop is at 500 Bardash St in Cleveland — we know East Texas homes, Gulf storms and summer humidity. We respond to homes across New Caney day or night, handle the insurance paperwork, and rebuild with the same crew that did the cleanup.</p>
 <div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to New Caney</div><div><span style="color:var(--blue)">✓</span> We work with your insurance carrier</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
-<form class="glass lead" id="quote" name="inspection" method="POST" action="/thank-you/" data-thanks="/thank-you/" data-netlify="true" netlify-honeypot="company" novalidate>
+<form class="glass lead" id="quote" name="inspection" method="POST" action="/thank-you/" data-thanks="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" novalidate>
 <input type="hidden" name="form-name" value="inspection">
 <input type="hidden" name="source" value="New Caney page">
-<p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+<p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="new-password"></label></p>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lbl">Free inspection</span><span style="font-size:12px;font-weight:700;color:#4ADE80">● Available 24/7</span></div>
 <h2 class="h" style="font-size:26px">Get help today</h2>
 <label class="fld">Name<input name="name" autocomplete="name" placeholder="Full name" required></label>

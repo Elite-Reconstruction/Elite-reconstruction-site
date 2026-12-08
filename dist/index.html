@@ -49,10 +49,10 @@
 <p class="lead">Water, fire, mold, storm or biohazard — one local crew takes your home from emergency cleanup to move-in ready. We deal with your insurance company so you don't have to.</p>
 <div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="tel:+12814074859">Call 24/7 — (281) 407-4859</a><a class="ghost" href="#quote">Free inspection →</a></div>
 <div class="chips"><a href="/water-damage/" class="glass chip"><img src="/assets/icons/water.png" width="22" height="22" alt="" style="width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">Water</a><a href="/fire-damage/" class="glass chip"><img src="/assets/icons/fire.png" width="22" height="22" alt="" style="width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">Fire</a><a href="/mold-remediation/" class="glass chip"><img src="/assets/icons/mold.png" width="22" height="22" alt="" style="width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">Mold</a><a href="/storm-damage/" class="glass chip"><img src="/assets/icons/storm.png" width="22" height="22" alt="" style="width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">Storm</a><a href="/biohazard-cleanup/" class="glass chip"><img src="/assets/icons/bio.png" width="22" height="22" alt="" style="width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))">Biohazard</a></div></div>
-<form class="glass lead" id="quote" name="inspection" method="POST" action="/thank-you/" data-thanks="/thank-you/" data-netlify="true" netlify-honeypot="company" novalidate>
+<form class="glass lead" id="quote" name="inspection" method="POST" action="/thank-you/" data-thanks="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" novalidate>
 <input type="hidden" name="form-name" value="inspection">
 <input type="hidden" name="source" value="Home page">
-<p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+<p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="new-password"></label></p>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lbl">Free inspection</span><span style="font-size:12px;font-weight:700;color:#4ADE80">● Available 24/7</span></div>
 <h2 class="h" style="font-size:26px">Get help today</h2>
 <label class="fld">Name<input name="name" autocomplete="name" placeholder="Full name" required></label>

@@ -191,10 +191,10 @@ class Site:
         q = s["q"] if s else ("Damage type", ["Water", "Fire / smoke", "Mold", "Storm / roof", "Rebuild / remodel"])
         opts = "".join(f"<option>{e(o)}</option>" for o in q[1])
         thanks = self.u("thank-you/", depth)
-        return f"""<form class="glass lead" id="quote" name="inspection" method="POST" action="{'/thank-you/' if not self.preview else thanks}" data-thanks="{thanks}" data-netlify="true" netlify-honeypot="company" novalidate>
+        return f"""<form class="glass lead" id="quote" name="inspection" method="POST" action="{'/thank-you/' if not self.preview else thanks}" data-thanks="{thanks}" data-netlify="true" netlify-honeypot="bot-field" novalidate>
 <input type="hidden" name="form-name" value="inspection">
 <input type="hidden" name="source" value="{e(source)}">
-<p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+<p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="new-password"></label></p>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lbl">{e(s.get('formLbl', 'Free inspection') if s else 'Free inspection')}</span><span style="font-size:12px;font-weight:700;color:#4ADE80">● Available 24/7</span></div>
 <h2 class="h" style="font-size:26px">{e(s['formH'] if s else 'Get help today')}</h2>
 <label class="fld">Name<input name="name" autocomplete="name" placeholder="Full name" required></label>
