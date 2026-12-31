@@ -118,7 +118,7 @@ class Site:
             rel += "index.html"
         return rel
 
-    def page(self, path, depth, title, desc, body, schema=None, noindex=False):
+    def page(self, path, depth, title, desc, body, schema=None, noindex=False, og_type="website", og_image=None):
         u = lambda p: self.u(p, depth)
         canon = DOMAIN + "/" + path
         ld = "".join(f'<script type="application/ld+json">{json.dumps(s, ensure_ascii=False)}</script>' for s in (schema or []))
@@ -135,11 +135,11 @@ class Site:
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{canon}">
 {'<meta name="robots" content="noindex">' if noindex else ''}
-<meta property="og:type" content="website">
+<meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{canon}">
-<meta property="og:image" content="{DOMAIN}/assets/og-image.jpg">
+<meta property="og:image" content="{og_image or DOMAIN + '/assets/og-image.jpg'}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070B">
 <link rel="icon" type="image/png" href="{u('assets/favicon.png')}">
@@ -156,7 +156,7 @@ class Site:
 <header class="nav glass">
 <a href="{u('')}" aria-label="Elite Reconstruction home"><img src="{u('assets/logo-horizontal-dark.png')}" alt="Elite Reconstruction" width="720" height="218"></a>
 <nav class="links" aria-label="Main">
-<a href="{u('water-damage/')}"{cur('water-damage/')}>Water</a><a href="{u('fire-damage/')}"{cur('fire-damage/')}>Fire</a><a href="{u('mold-remediation/')}"{cur('mold-remediation/')}>Mold</a><a href="{u('storm-damage/')}"{cur('storm-damage/')}>Storm</a><a href="{u('biohazard-cleanup/')}"{cur('biohazard-cleanup/')}>Biohazard</a><a href="{u('gallery/')}"{cur('gallery/')}>Our Work</a><a href="{u('service-areas/')}"{cur('service-areas/')}>Service Areas</a>
+<a href="{u('water-damage/')}"{cur('water-damage/')}>Water</a><a href="{u('fire-damage/')}"{cur('fire-damage/')}>Fire</a><a href="{u('mold-remediation/')}"{cur('mold-remediation/')}>Mold</a><a href="{u('storm-damage/')}"{cur('storm-damage/')}>Storm</a><a href="{u('biohazard-cleanup/')}"{cur('biohazard-cleanup/')}>Biohazard</a><a href="{u('gallery/')}"{cur('gallery/')}>Our Work</a><a href="{u('service-areas/')}"{cur('service-areas/')}>Service Areas</a><a href="{u('blog/')}"{cur('blog/')}>Blog</a>
 </nav>
 <div style="display:flex;gap:8px;align-items:center">
 <a class="callpill" href="{tel}" aria-label="Call {phone}"><span class="dot"></span><span class="num">{phone}</span></a>
@@ -164,7 +164,7 @@ class Site:
 </div>
 </header>
 <nav class="drawer" id="drawer" aria-label="Mobile">
-<a href="{u('water-damage/')}">Water damage</a><a href="{u('fire-damage/')}">Fire &amp; smoke</a><a href="{u('mold-remediation/')}">Mold remediation</a><a href="{u('storm-damage/')}">Storm &amp; roof</a><a href="{u('biohazard-cleanup/')}">Biohazard cleanup</a><a href="{u('gallery/')}">Our work</a><a href="{u('service-areas/')}">Service areas</a><a href="{u('')}#faq">FAQ</a><a href="{tel}">Call {phone}</a>
+<a href="{u('water-damage/')}">Water damage</a><a href="{u('fire-damage/')}">Fire &amp; smoke</a><a href="{u('mold-remediation/')}">Mold remediation</a><a href="{u('storm-damage/')}">Storm &amp; roof</a><a href="{u('biohazard-cleanup/')}">Biohazard cleanup</a><a href="{u('gallery/')}">Our work</a><a href="{u('service-areas/')}">Service areas</a><a href="{u('blog/')}">Blog</a><a href="{u('')}#faq">FAQ</a><a href="{tel}">Call {phone}</a>
 </nav>
 </div></div>
 <main>
@@ -174,7 +174,7 @@ class Site:
 <div class="fcols">
 <img src="{u('assets/logo-full-dark.png')}" alt="Elite Reconstruction — Water, Fire, Mold, Storm" width="900" height="388" style="width:360px;height:auto">
 <div><span class="lbl">Contact</span><span>{ADDRESS['street']}<br>{ADDRESS['city']}, {ADDRESS['region']} {ADDRESS['zip']}</span><a href="{tel}" style="color:#fff;font-weight:700">{phone}</a><a href="mailto:{EMAIL}">{EMAIL}</a><span>Emergency service 24/7/365</span></div>
-<div><span class="lbl">Services</span>{''.join(f'<a href="{u(S[k]["path"])}">{e(S[k]["name"])}</a>' for k in ORDER)}<a href="{u('gallery/')}">Our work gallery</a></div>
+<div><span class="lbl">Services</span>{''.join(f'<a href="{u(S[k]["path"])}">{e(S[k]["name"])}</a>' for k in ORDER)}<a href="{u('gallery/')}">Our work gallery</a><a href="{u('blog/')}">Homeowner blog</a></div>
 <div><span class="lbl">Areas</span>{''.join(f'<a href="{u("service-areas/" + slug(a) + "/")}">{a}</a>' for a in AREAS[:5])}<a href="{u('service-areas/')}">All service areas</a></div>
 </div>
 <div style="padding-bottom:32px;font-size:13px;color:#7C8799">© {date.today().year} Elite Reconstruction LLC · Rebuilding lives and restoring properties.</div>
@@ -486,12 +486,69 @@ class Site:
                          "Before and after photos of water, fire, mold and storm damage restoration by Elite Reconstruction in Cleveland, Humble, Livingston and North Houston, TX.",
                          body, [self.business(), self.bcschema([("Our work", "gallery/")])])
 
+    # ---------- blog ----------
+    def blog_index(self):
+        d = 1
+        cards = []
+        for p in self.posts:
+            img = f'<img src="{self.u("assets/blog/" + p["image"], d)}" alt="{e(p["image_alt"])}" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px">' if p.get("image") else ""
+            cards.append(f"""<a href="{self.u("blog/" + p["slug"] + "/", d)}" class="glass tile post-card" style="padding:22px;display:flex;flex-direction:column;gap:14px;text-decoration:none">{img}<time class="muted" datetime="{p["date"]}" style="font-size:14px">{p["date_h"]}</time><h2 class="h" style="font-size:24px;margin:0">{e(p["title"])}</h2><p class="muted" style="margin:0">{e(p["description"])}</p><span style="font-weight:700;color:var(--blue)">Read the article →</span></a>""")
+        body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px;padding-bottom:56px;display:flex;flex-direction:column;gap:22px">
+{self.crumb(d, [('Blog', '')])}
+<span class="lbl" style="margin-top:24px">— Homeowner tips —</span>
+<h1 class="h h1" style="font-size:clamp(40px,5.6vw,66px)">The Elite Reconstruction blog</h1>
+<p class="lead">Plain, practical advice on water, fire, mold and storm damage, insurance claims and rebuilding, from our crew in {ADDRESS['city']}, TX.</p>
+</div></section>
+<section class="sec" style="padding-top:40px"><div class="wrap grid blog-grid">{''.join(cards) or '<p class="muted">Articles coming soon.</p>'}</div></section>
+<section class="sec alt"><div class="wrap split" style="align-items:center"><div class="head" style="flex:1 1 420px;margin:0"><span class="lbl">Need help now?</span><h2 class="h h2">Damage at your place?</h2><p class="muted" style="margin:0;font-size:18px">Call {e(PHONE)} any time, or request a free inspection.</p></div>{self.form(d, 'Blog index')}</div></section>
+{self.cta('Damage gets worse by the hour.', 'Call now — day or night, we pick up.')}"""
+        schema = {"@context": "https://schema.org", "@type": "Blog", "name": "Elite Reconstruction blog", "url": DOMAIN + "/blog/",
+                  "blogPost": [{"@type": "BlogPosting", "headline": p["title"], "url": DOMAIN + "/blog/" + p["slug"] + "/", "datePublished": p["date"]} for p in self.posts]}
+        return self.page("blog/", d, "Homeowner Blog | Water, Fire, Mold & Storm Tips | Elite Reconstruction",
+                         "Practical advice from Elite Reconstruction in Cleveland, TX on water, fire, mold and storm damage, insurance claims and rebuilding.",
+                         body, [self.business(), schema, self.bcschema([("Blog", "blog/")])])
+
+    def blog_post(self, p):
+        d = 2
+        path = "blog/" + p["slug"] + "/"
+        k = p.get("service")
+        img = ""
+        if p.get("image"):
+            cap = f'<figcaption class="muted" style="font-size:14px;margin-top:10px">{e(p["image_caption"])}</figcaption>' if p.get("image_caption") else ""
+            img = f'<figure style="margin:0 0 32px"><img src="{self.u("assets/blog/" + p["image"], d)}" alt="{e(p["image_alt"])}" width="1600" height="900" style="width:100%;height:auto;border-radius:20px">{cap}</figure>'
+        more = "".join(f'<a href="{self.u("blog/" + o["slug"] + "/", d)}">{e(o["title"])}</a>' for o in self.posts if o["slug"] != p["slug"])[:4000]
+        body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({S[k]['glow'] if k in S else '20,87,224'},.32),transparent 62%)"></div>
+<div class="wrap" style="position:relative;padding-top:20px;padding-bottom:40px;display:flex;flex-direction:column;gap:20px;max-width:880px">
+{self.crumb(d, [('Blog', 'blog/'), (p['title'], '')])}
+<span class="lbl" style="margin-top:24px">{e(S[k]['name']) if k in S else 'Homeowner tips'} · <time datetime="{p['date']}">{p['date_h']}</time></span>
+<h1 class="h h1" style="font-size:clamp(34px,4.6vw,56px)">{e(p['title'])}</h1>
+<p class="lead" style="max-width:none">{e(p['description'])}</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn" href="{TEL}">Call 24/7 — {e(PHONE)}</a><a class="ghost" href="#quote">Free inspection →</a></div>
+</div></section>
+<section class="sec" style="padding-top:24px"><div class="wrap" style="max-width:880px"><article class="prose">{img}{p['body']}<p class="muted" style="font-size:14px">By the Elite Reconstruction team · IICRC Certified Firm · Cleveland, TX</p></article></div></section>
+{self.faq(p['faq'], 'Common questions') if p['faq'] else ''}
+<section class="sec"><div class="wrap split" style="align-items:center"><div class="head" style="flex:1 1 420px;margin:0"><span class="lbl">Free inspection</span><h2 class="h h2">Want a professional to take a look?</h2><p class="muted" style="margin:0;font-size:18px">We answer 24/7, work with your insurance carrier, and handle cleanup and the rebuild with one crew.</p>{f'<a class="ghost" href="{self.u(S[k]["path"], d)}" style="align-self:flex-start">About our {e(S[k]["name"].lower())} service →</a>' if k in S else ''}</div>{self.form(d, 'Blog: ' + p['title'], k)}</div></section>
+{f'<section class="sec" style="padding-top:0;padding-bottom:0"><div class="wrap"><span class="lbl">More articles</span><div class="areas" style="margin-top:16px">{more}</div></div></section>' if more else ''}
+{self.cta(S[k]['cta'] if k in S else 'Damage gets worse by the hour.', 'Call now — day or night, we pick up.')}"""
+        img_url = DOMAIN + "/assets/blog/" + p["image"] if p.get("image") else DOMAIN + "/assets/og-image.jpg"
+        art = {"@context": "https://schema.org", "@type": "Article", "headline": p["title"], "description": p["description"],
+               "datePublished": p["date"], "dateModified": p.get("updated", p["date"]), "image": [img_url],
+               "mainEntityOfPage": DOMAIN + "/" + path,
+               "author": {"@type": "Organization", "name": "Elite Reconstruction LLC", "url": DOMAIN + "/"},
+               "publisher": {"@type": "Organization", "name": "Elite Reconstruction LLC", "logo": {"@type": "ImageObject", "url": DOMAIN + "/assets/logo-full-dark.png"}}}
+        schema = [art, self.bcschema([("Blog", "blog/"), (p["title"], path)])] + ([self.faqschema(p["faq"])] if p["faq"] else [])
+        return self.page(path, d, p.get("seo_title") or p["title"] + " | Elite Reconstruction", p["description"], body, schema, og_type="article", og_image=img_url)
+
     def build(self, out):
         if os.path.exists(out):
             shutil.rmtree(out)
         shutil.copytree(os.path.join(HERE, "src", "assets"), os.path.join(out, "assets"))
         self.gal = load_gallery(os.path.join(out, "assets", "gallery"))
-        pages = {"": self.home(), "service-areas/": self.areas_index(), "gallery/": self.gallery_page(), "thank-you/": self.thanks()}
+        self.posts = load_posts(os.path.join(out, "assets", "blog"))
+        pages = {"": self.home(), "service-areas/": self.areas_index(), "gallery/": self.gallery_page(), "thank-you/": self.thanks(), "blog/": self.blog_index()}
+        for p in self.posts:
+            pages["blog/" + p["slug"] + "/"] = self.blog_post(p)
         for k in ORDER:
             pages[S[k]["path"]] = self.service(k)
         for a in AREAS:
@@ -505,7 +562,8 @@ class Site:
             open(os.path.join(out, "404.html"), "w").write(self.notfound())
             urls = [p for p in pages if p != "thank-you/"]
             today = date.today().isoformat()
-            sm = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{today}</lastmod></url>" for p in urls)
+            post_dates = {"blog/" + p["slug"] + "/": p.get("updated", p["date"]) for p in self.posts}
+            sm = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{post_dates.get(p, today)}</lastmod></url>" for p in urls)
             open(os.path.join(out, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>\n')
             open(os.path.join(out, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
         return len(pages)
@@ -551,6 +609,42 @@ def load_gallery(out_dir):
             im.save(os.path.join(out_dir, name), quality=82, optimize=True, progressive=True)
             it["out"][kind] = name
     return list(items.values())
+
+
+def load_posts(out_dir):
+    """Reads blog posts from src/blog/. One file per post, named YYYY-MM-DD-slug.html:
+         key: value lines (title, seo_title, description, date, image, image_alt, image_caption, service, faq)
+         a line with only ---
+         the article body in HTML (use <h2> subheads; the page adds the H1).
+       faq is a JSON list of [question, answer] pairs. image is a file in src/blog/images/.
+       Posts are listed newest first."""
+    src = os.path.join(HERE, "src", "blog")
+    if not os.path.isdir(src):
+        return []
+    posts = []
+    for f in sorted(os.listdir(src)):
+        if not f.endswith(".html"):
+            continue
+        head, body = open(os.path.join(src, f), encoding="utf-8").read().split("\n---\n", 1)
+        meta = {}
+        for line in head.splitlines():
+            if ":" in line:
+                key, val = line.split(":", 1)
+                meta[key.strip()] = val.strip()
+        meta["faq"] = [tuple(x) for x in json.loads(meta.get("faq", "[]"))]
+        meta["slug"] = f[11:-5]
+        meta["body"] = body.strip()
+        y, m, dd = (int(x) for x in meta["date"].split("-"))
+        meta["date_h"] = date(y, m, dd).strftime("%B %-d, %Y")
+        if meta.get("image"):
+            from PIL import Image, ImageOps
+            os.makedirs(out_dir, exist_ok=True)
+            im = ImageOps.exif_transpose(Image.open(os.path.join(src, "images", meta["image"]))).convert("RGB")
+            im.thumbnail((1600, 1600))
+            meta["image"] = os.path.splitext(meta["image"])[0] + ".jpg"
+            im.save(os.path.join(out_dir, meta["image"]), quality=82, optimize=True, progressive=True)
+        posts.append(meta)
+    return sorted(posts, key=lambda p: p["date"], reverse=True)
 
 
 if __name__ == "__main__":
