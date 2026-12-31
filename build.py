@@ -11,6 +11,7 @@ from datetime import date
 # ---------------- SETTINGS ----------------
 PHONE = "(281) 407-4859"            # your real business phone
 EMAIL = "office@elite-reconstruction.com"
+INDEXNOW_KEY = "feae50115a1a4542b872371e284ef519"   # lets Bing and other IndexNow engines know about page updates
 DOMAIN = "https://elite-reconstruction.com"
 ADDRESS = {"street": "500 Bardash St", "city": "Cleveland", "region": "TX", "zip": "77327"}
 AREAS = ["Cleveland", "Livingston", "Onalaska", "Shepherd", "Coldspring",
@@ -601,6 +602,7 @@ class Site:
             sm = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{post_dates.get(p, today)}</lastmod></url>" for p in urls)
             open(os.path.join(out, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>\n')
             open(os.path.join(out, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
+            open(os.path.join(out, INDEXNOW_KEY + ".txt"), "w").write(INDEXNOW_KEY)
         return len(pages)
 
 
