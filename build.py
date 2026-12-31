@@ -15,6 +15,30 @@ DOMAIN = "https://elite-reconstruction.com"
 ADDRESS = {"street": "500 Bardash St", "city": "Cleveland", "region": "TX", "zip": "77327"}
 AREAS = ["Cleveland", "Livingston", "Onalaska", "Shepherd", "Coldspring",
          "Splendora", "New Caney", "Porter", "Humble", "North Houston"]
+
+# Local detail for each town page. Keep it factual: county, roads, lakes and rivers, nearby communities.
+TOWN_INFO = {
+ "Cleveland": dict(county="Liberty County", near="Our shop is right here on Bardash St, so Cleveland gets our fastest response.",
+   roads="US 59, SH 105 and SH 321", risk="Older homes near downtown and newer builds on the edges of town both see slab leaks, burst pipes in hard freezes and storm damage from falling pines."),
+ "Livingston": dict(county="Polk County", near="Livingston is the Polk County seat, an easy run up US 59 from our Cleveland shop.",
+   roads="US 59 and US 190", risk="Homes around Lake Livingston deal with heavy humidity, storm runoff and wind-driven rain, which is why we see so much hidden moisture and mold here."),
+ "Onalaska": dict(county="Polk County", near="We cover Onalaska and the communities along the west shore of Lake Livingston.",
+   roads="US 190", risk="Lake homes and weekend places can sit for days before anyone notices a leak, so water often has time to soak floors and walls before it is found."),
+ "Shepherd": dict(county="San Jacinto County", near="Shepherd is a short drive up US 59 from our Cleveland shop.",
+   roads="US 59 and SH 150", risk="Rural homes, mobile homes and properties on well water see frozen and burst lines in winter and roof leaks after spring storms."),
+ "Coldspring": dict(county="San Jacinto County", near="Coldspring is the San Jacinto County seat, between Lake Livingston and the Sam Houston National Forest.",
+   roads="SH 150 and SH 156", risk="Wooded lots mean fallen limbs and trees through roofs after storms, and shaded, humid homes are prone to mold after any leak."),
+ "Splendora": dict(county="Montgomery County", near="Splendora sits along US 59 between Cleveland and New Caney, right in our core area.",
+   roads="US 59 and FM 2090", risk="Fast-growing subdivisions and older country homes both see supply-line failures, water heater leaks and storm damage."),
+ "New Caney": dict(county="Montgomery County", near="New Caney is along US 59 just south of Splendora, close to our Cleveland shop.",
+   roads="US 59 and FM 1485", risk="New construction and established neighborhoods alike see burst pipes in hard freezes, slab leaks and roof leaks after heavy rain."),
+ "Porter": dict(county="Montgomery County", near="We serve Porter and Porter Heights along US 59 and the Grand Parkway corridor.",
+   roads="US 59, FM 1314 and the Grand Parkway", risk="Newer subdivisions see a lot of supply-line, water heater and AC drain-line leaks that soak drywall and flooring."),
+ "Humble": dict(county="Harris County", near="We cover Humble along with nearby Atascocita and Kingwood.",
+   roads="US 59, FM 1960 and Beltway 8", risk="Homes near Lake Houston and the San Jacinto River know flooding all too well after Hurricane Harvey in 2017, and heavy rain still sends water into homes and garages."),
+ "North Houston": dict(county="Harris County", near="We serve north Houston neighborhoods including Greenspoint, Aldine and the Spring area.",
+   roads="I-45, US 59 and Beltway 8", risk="Older homes and apartments see plumbing failures, roof leaks and storm flooding, and commercial properties need fast mitigation to stay open."),
+}
 # ------------------------------------------
 
 TEL = "tel:+1" + "".join(c for c in PHONE if c.isdigit())
@@ -99,7 +123,7 @@ S = {
    cta="You don't have to face this alone.", short="Trauma, unattended death, sewage & hoarding cleanup."),
 }
 ORDER = ["water", "fire", "mold", "storm", "bio"]
-TOWN_SERVICES = ["bio"]   # services that also get a landing page per town
+TOWN_SERVICES = ["water", "mold", "bio"]   # services that also get a landing page per town
 
 
 class Site:
@@ -252,7 +276,7 @@ class Site:
              "address": {"@type": "PostalAddress", "streetAddress": ADDRESS["street"], "addressLocality": ADDRESS["city"], "addressRegion": ADDRESS["region"], "postalCode": ADDRESS["zip"], "addressCountry": "US"},
              "areaServed": [{"@type": "City", "name": a + ", TX"} for a in AREAS],
              "openingHours": "Mo-Su 00:00-23:59", "email": EMAIL,
-             "description": "24/7 water, fire, mold, storm damage and biohazard cleanup, restoration and reconstruction."}
+             "description": "24/7 water, fire, mold, storm damage and biohazard cleanup, restoration and reconstruction, plus kitchen, bathroom and whole-house remodels. IICRC Certified Firm with an IICRC Certified Master Restorer and over 24 years experience."}
         if PHONE_SET:
             d["telephone"] = "+1" + "".join(c for c in PHONE if c.isdigit())
         return d
@@ -291,7 +315,7 @@ class Site:
 <div class="head"><span class="lbl">Why Elite</span><h2 class="h h2">Most companies dry it out and leave.</h2><p class="muted" style="margin:0;font-size:19px">Then you're on your own finding someone to rebuild. Not with us.</p></div>
 <div class="cmp"><div class="glass" style="color:var(--mute)"><span class="lbl" style="color:#7C8799">Typical restoration company</span><div>✕ &nbsp;Cleans up, then leaves</div><div>✕ &nbsp;You find a separate contractor</div><div>✕ &nbsp;Two schedules, two invoices</div><div>✕ &nbsp;National call center</div></div>
 <div class="glass win"><span class="lbl">Elite Reconstruction</span><div><b>✓ &nbsp;Emergency cleanup and full rebuild</b></div><div><b>✓ &nbsp;One crew, start to finish</b></div><div><b>✓ &nbsp;We work directly with your insurer</b></div><div><b>✓ &nbsp;Local — {ADDRESS['street']}, {ADDRESS['city']} TX</b></div></div></div>
-<div class="grid" style="margin-top:44px"><div class="stat"><div class="h">24/7</div><div class="muted">Emergency response</div></div><div class="stat"><div class="h">20+</div><div class="muted">Years of experience</div></div><div class="stat"><div class="h">{len(AREAS)}</div><div class="muted">Towns served</div></div><div class="stat"><div class="h">1</div><div class="muted">Crew, start to finish</div></div></div>
+<div class="grid" style="margin-top:44px"><div class="stat"><div class="h">24/7</div><div class="muted">Emergency response</div></div><div class="stat"><div class="h">24+</div><div class="muted">Years of experience</div></div><div class="stat"><div class="h">{len(AREAS)}</div><div class="muted">Towns served</div></div><div class="stat"><div class="h">1</div><div class="muted">Crew, start to finish</div></div></div>
 </div></section>
 <section class="sec" id="process"><div class="wrap"><div class="head"><span class="lbl">Insurance claims, handled</span><h2 class="h h2">You call once. We handle the rest.</h2></div>
 {self.steps([('Call us 24/7', 'A crew is dispatched to stop the damage spreading.'), ('We document it', 'Photos, moisture readings and a detailed scope.'), ('We work your claim', 'We work with your insurance carrier and adjuster.'), ('We rebuild', 'Same crew, start to finish. Home again.')], '#6B9BFF')}</div></section>
@@ -309,7 +333,7 @@ class Site:
         if town:
             return self.service_town(k, town)
         d = 1
-        stats ="".join(f'<div><div class="h" style="font-size:30px">{a}</div><div class="muted" style="font-size:14px;margin-top:4px">{b}</div></div>' for a, b in [("24/7", "Emergency crews"), ("Insurance", "We work with your carrier"), ("20+", "Years experience"), ("Local", "Cleveland, TX based")])
+        stats ="".join(f'<div><div class="h" style="font-size:30px">{a}</div><div class="muted" style="font-size:14px;margin-top:4px">{b}</div></div>' for a, b in [("24/7", "Emergency crews"), ("Insurance", "We work with your carrier"), ("24+", "Years experience"), ("Local", "Cleveland, TX based")])
         lst = "".join(f'<div><span style="color:{s["tint"]}">✓</span>{e(t)}</div>' for t in s["list"])
         others = "".join(f'<a href="{self.u(S[o]["path"], d)}">{e(S[o]["name"])}</a>' for o in ORDER if o != k)
         body = f"""<section class="gridbg" style="--tint:{s['lbl']}">
@@ -347,7 +371,12 @@ class Site:
         s, d = S[k], 2
         path = s["path"] + slug(town) + "/"
         lst = "".join(f'<div><span style="color:{s["tint"]}">✓</span>{e(t)}</div>' for t in s["list"])
-        faq = [(f"Do you offer {s['name'].lower()} in {town}, TX?", f"Yes. We serve homes and businesses throughout {town} and nearby towns, 24 hours a day.")] + s["faq"]
+        t = TOWN_INFO[town]
+        faq = [(f"Do you offer {s['name'].lower()} in {town}, TX?", f"Yes. We serve homes and businesses throughout {town} and the rest of {t['county']}, 24 hours a day."),
+               (f"How fast can you get to {town}?", f"We answer 24/7 and send a crew right away. {t['near']}")] + s["faq"]
+        local = f"""<section class="sec"><div class="wrap" style="max-width:880px"><div class="head" style="margin:0"><span class="lbl">Local to {town}</span><h2 class="h h2">{e(s['name'])} for {town} homes</h2>
+<p class="muted" style="margin:0;font-size:18px">{e(t['near'])} {e(t['risk'])} We reach homes and businesses across {town} by {e(t['roads'])}.</p>
+<p class="muted" style="margin:0;font-size:18px">Elite Reconstruction is an IICRC Certified Firm with an IICRC Certified Master Restorer and over 24 years experience. We document every job with photos and moisture readings, work with your insurance carrier, and rebuild with the same crew.</p></div></div></section>"""
         body = f"""<section class="gridbg" style="--tint:{s['lbl']}">
 <div class="glow" aria-hidden="true" style="left:-240px;top:-300px;background:radial-gradient(circle,rgba({s['glow']},.32),transparent 62%)"></div>
 <div class="wrap" style="position:relative;padding-top:20px">{self.crumb(d, [(s['name'], s['path']), (town + ', TX', '')])}</div>
@@ -363,13 +392,18 @@ class Site:
 <div class="head" style="flex:1 1 420px;margin:0"><span class="lbl">{e(s['pl'])}</span><h2 class="h h2">{e(s['ph'])}</h2><p class="muted" style="margin:0;font-size:18px">{e(s['pp'])}</p></div>
 <div class="glass list" style="flex:1 1 420px">{lst}</div>
 </div></section>
+{local}
 <section class="sec alt" style="--tint:{s['lbl']}"><div class="wrap"><div class="head"><span class="lbl">How it works</span><h2 class="h h2">What happens when you call</h2></div>{self.steps(s['steps'], s['tint'])}</div></section>
 {self.faq(faq, town + ' questions')}
 {self.town_links(k, d, skip=town)}
 <section class="sec" style="padding-bottom:0"><div class="wrap"><span class="lbl">More in {town}</span><div class="areas" style="margin-top:16px"><a href="{self.u('service-areas/' + slug(town) + '/', d)}">All services in {town}</a><a href="{self.u(s['path'], d)}">About our {e(s['name'].lower())}</a></div></div></section>
 {self.cta(s['cta'], f'Serving {town} and nearby towns, 24 hours a day.')}"""
-        title = f"{s['name']} in {town}, TX | 24/7 | Elite Reconstruction"
-        desc = f"24/7 {s['name'].lower()} in {town}, TX — trauma, unattended death, blood and bodily fluids, sewage and hoarding. Local, discreet crew from {ADDRESS['city']}, TX." if k == "bio" else s["desc"]
+        tnames = {"water": "Water Damage Restoration", "mold": "Mold Remediation", "bio": "Biohazard Cleanup"}
+        title = f"{tnames.get(k, s['name'])} in {town}, TX | 24/7 | Elite Reconstruction"
+        descs = {"bio": f"24/7 biohazard cleanup in {town}, TX: trauma, unattended death, blood and bodily fluids, sewage and hoarding. Local, discreet crew from {ADDRESS['city']}, TX.",
+                 "water": f"24/7 water damage restoration in {town}, TX. Extraction, drying and full rebuild by an IICRC Certified Firm. We work with your insurance carrier.",
+                 "mold": f"Mold inspection and remediation in {town}, TX. We find the moisture source, remove mold safely and rebuild. IICRC Certified Firm, 24/7."}
+        desc = descs.get(k, s["desc"])
         return self.page(path, d, title, desc, body, [self.business(), self.faqschema(faq), self.bcschema([(s["name"], s["path"]), (town + ", TX", path)])])
 
     def areas_index(self):
@@ -408,8 +442,9 @@ class Site:
 <section class="sec"><div class="wrap"><div class="head"><span class="lbl">Services in {name}</span><h2 class="h h2">What we fix</h2></div><div class="grid">{tiles}</div></div></section>
 <section class="sec alt"><div class="wrap split" style="align-items:center">
 <div class="head" style="flex:1 1 440px;margin:0"><span class="lbl">Your neighbors, not a franchise</span><h2 class="h h2">Why {name} calls Elite</h2>
-<p class="muted" style="margin:0;font-size:18px">Our shop is at {ADDRESS['street']} in {ADDRESS['city']} — we know East Texas homes, Gulf storms and summer humidity. We respond to homes across {name} day or night, handle the insurance paperwork, and rebuild with the same crew that did the cleanup.</p>
-<div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to {name}</div><div><span style="color:var(--blue)">✓</span> We work with your insurance carrier</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
+<p class="muted" style="margin:0;font-size:18px">{e(TOWN_INFO[name]['near'])} {e(TOWN_INFO[name]['risk'])}</p>
+<p class="muted" style="margin:0;font-size:18px">Our shop is at {ADDRESS['street']} in {ADDRESS['city']}. We respond to homes across {name} and {TOWN_INFO[name]['county']} day or night, work with your insurance carrier, and rebuild with the same crew that did the cleanup. We are an IICRC Certified Firm with over 24 years experience.</p>
+<div style="display:flex;flex-direction:column;gap:10px;font-weight:600"><div><span style="color:var(--blue)">✓</span> 24/7 emergency response to {name}</div><div><span style="color:var(--blue)">✓</span> We work with your insurance carrier</div><div><span style="color:var(--blue)">✓</span> IICRC Certified Firm and Master Restorer</div><div><span style="color:var(--blue)">✓</span> Cleanup and rebuild, one crew</div></div></div>
 {self.form(d, name + ' page')}
 </div></section>
 {self.faq(faq, name + ' FAQ')}
