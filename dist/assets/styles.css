@@ -140,3 +140,11 @@ dialog.lb img{display:block;max-width:100%;max-height:80vh;margin:0 auto}
 .rebuild{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:24px 48px!important}
 .rlist{list-style:none;margin:0;padding:0;flex:2 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 28px}
 .rlist li{display:flex;gap:12px;font-size:17px;font-weight:600;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+/* blog */
+.prose{font-size:18px;line-height:1.7;color:var(--soft)}
+.prose h2{font-family:Saira,Inter,sans-serif;font-size:clamp(24px,2.6vw,30px);line-height:1.2;color:var(--ink);margin:44px 0 14px}
+.prose p{margin:0 0 18px}
+.prose ul,.prose ol{margin:0 0 22px;padding-left:24px;display:flex;flex-direction:column;gap:10px}
+.prose strong{color:var(--ink)}
+.prose a{color:var(--blue);font-weight:600}
+.blog-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
