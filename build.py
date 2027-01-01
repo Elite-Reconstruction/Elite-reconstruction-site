@@ -237,9 +237,9 @@ class Site:
         return f'<div class="mq" aria-label="Service areas"><div class="mqt">{row}<span aria-hidden="true" style="display:contents">{row}</span></div></div>'
 
     def reviews(self, title):
-        cards = "".join('<figure class="glass rev"><span style="color:#FBBF24">★★★★★</span><blockquote>Your real Google review goes here — pick 3 of your best from your Business Profile.</blockquote><figcaption class="muted" style="font-weight:600">Customer name · Town</figcaption></figure>' for _ in range(3))
+        cards = "".join(f'<figure class="glass rev"><span style="color:#FBBF24" aria-label="5 out of 5 stars">★★★★★</span><blockquote>{e(t)}</blockquote><figcaption class="muted" style="font-weight:600">{e(n)} · Google review</figcaption></figure>' for n, t in REVIEWS)
         return f"""<section class="sec"><div class="wrap">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px"><div class="head" style="margin:0"><span class="lbl">Reviews</span><h2 class="h h2">{e(title)}</h2></div><span class="glass chip" style="font-size:15px"><span style="color:#FBBF24">★★★★★</span>&nbsp; Your Google rating goes here</span></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px"><div class="head" style="margin:0"><span class="lbl">Reviews</span><h2 class="h h2">{e(title)}</h2></div><a class="glass chip" style="font-size:15px;text-decoration:none" href="{GOOGLE_REVIEWS_URL}" target="_blank" rel="noopener"><span style="color:#FBBF24">★★★★★</span>&nbsp; {GOOGLE_RATING} on Google · {GOOGLE_REVIEW_COUNT} reviews →</a></div>
 <div class="grid">{cards}</div></div></section>"""
 
     def faq(self, items, title, sid="faq"):
@@ -474,12 +474,17 @@ class Site:
 
     # ---------- gallery ----------
     def gitem(self, it, depth):
-        svc = S.get(it["svc"], {"name": it["svc"].title(), "lbl": "#8FB2FF"})
+        svc = S.get(it["svc"]) or GAL_EXTRA.get(it["svc"], {"name": it["svc"].title(), "lbl": "#8FB2FF"})
         meta = f'<figcaption class="gcap"><b>{e(it["title"])}</b><span>{e(it["town"])}, TX · <span style="color:{svc["lbl"]}">{e(svc["name"])}</span></span></figcaption>'
         if it.get("placeholder"):
             meta = f'<figcaption class="gcap"><b><span style="color:#FBBF24">Placeholder</span> · {e(it["title"])}</b><span>Replace with a real job photo</span></figcaption>'
             return f"""<figure class="glass gitem" data-svc="{it['svc']}"><div class="ba"><div class="phimg after">After photo</div><div class="phimg before">Before photo</div><span class="ba-tag l">Before</span><span class="ba-tag r">After</span><span class="ba-line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Before and after slider: {e(it['title'])}"></div>{meta}</figure>"""
         src = lambda k: self.u("assets/gallery/" + it["out"][k], depth)
+        if all(k in it["out"] for k in ("before", "during", "after")):
+            t = e(it["title"])
+            imgs = "".join(f'<img class="st{" on" if k == "before" else ""}" data-stage="{k}" src="{src(k)}" alt="{k.title()}: {t}" loading="lazy">' for k in ("before", "during", "after"))
+            btns = "".join(f'<button type="button" data-stage="{k}" aria-pressed="{"true" if k == "before" else "false"}">{k.title()}</button>' for k in ("before", "during", "after"))
+            return f"""<figure class="glass gitem" data-svc="{it['svc']}"><div class="stages">{imgs}<div class="stage-btns" role="group" aria-label="Job stages: {t}">{btns}</div></div>{meta}</figure>"""
         if "before" in it["out"] and "after" in it["out"]:
             return f"""<figure class="glass gitem" data-svc="{it['svc']}"><div class="ba"><img src="{src('after')}" alt="After: {e(it['title'])}" loading="lazy"><img class="before" src="{src('before')}" alt="Before: {e(it['title'])}" loading="lazy"><span class="ba-tag l">Before</span><span class="ba-tag r">After</span><span class="ba-line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Before and after slider: {e(it['title'])}"></div>{meta}</figure>"""
         k = next(iter(it["out"]))
@@ -487,6 +492,8 @@ class Site:
 
     def gallery_grid(self, depth, svc=None, limit=None):
         items = [it for it in self.gal if svc is None or it["svc"] == svc]
+        if limit and svc is None:
+            items = [it for it in items if it["svc"] != "bio"]   # keep biohazard off the home page
         if limit:
             items = items[:limit]
         return f'<div class="gal">{"".join(self.gitem(it, depth) for it in items)}</div>' if items else ""
@@ -502,8 +509,8 @@ class Site:
 
     def gallery_page(self):
         d = 1
-        svcs = [k for k in ORDER if any(it["svc"] == k for it in self.gal)]
-        chips = '<button type="button" data-filter="all" aria-pressed="true">All work</button>' + "".join(f'<button type="button" data-filter="{k}" aria-pressed="false">{e(S[k]["name"])}</button>' for k in svcs)
+        svcs = [k for k in ORDER + list(GAL_EXTRA) if any(it["svc"] == k for it in self.gal)]
+        chips = '<button type="button" data-filter="all" aria-pressed="true">All work</button>' + "".join(f'<button type="button" data-filter="{k}" aria-pressed="false">{e((S.get(k) or GAL_EXTRA[k])["name"])}</button>' for k in svcs)
         body = f"""<section class="gridbg"><div class="glow" aria-hidden="true" style="right:-220px;top:-300px;background:radial-gradient(circle,rgba(20,87,224,.42),transparent 62%)"></div>
 <div class="wrap" style="position:relative;padding-top:20px;padding-bottom:72px;display:flex;flex-direction:column;gap:22px">
 {self.crumb(d, [('Our work', '')])}
@@ -616,11 +623,31 @@ PLACEHOLDERS = [("water", "Humble", "Kitchen water damage rebuild"), ("fire", "C
                 ("water", "Cleveland", "Burst pipe repair")]
 
 
+# Gallery-only categories (no service page of their own)
+GAL_EXTRA = {"remodel": {"name": "Rebuild & Remodel", "lbl": "#C9D3E6"}}
+
+
+# Real Google reviews (copied from the Google Business Profile, Dec 31 2026).
+# To refresh: update these lines and the rating/count below.
+GOOGLE_RATING = "5.0"
+GOOGLE_REVIEW_COUNT = 9
+GOOGLE_REVIEWS_URL = "https://www.google.com/maps?cid=9530552048764818520"
+REVIEWS = [
+    ("Cameron I.", "We used them for a roof repair, as well as a water restoration. Both times they were at our house within the hour and helped get everything started. Super easy to work with and very honest and trust worthy. We would highly recommend."),
+    ("Joe L.", "Choosing Elite Reconstruction was a great choice and a great experience. They gave me a quick quote at a reasonable price. They showed up on time, the day we scheduled, and ready to work. The people that showed up were very respectful to my wife, afterwards they sent me a quick email highlighting the work they done and thanking me for my business."),
+    ("Brandy B.", "I needed a quote for a roof repair and Elite Construction caught things that the inspector didn\u2019t even catch! I highly recommend them. They are courteous, professional and honest."),
+    ("Michelle B.", "Matt and his associate promptly came out and assisted with our needs. They were both friendly and professional. Highly recommend them!!"),
+    ("Carol S.", "Can't say enough good things about this company! They were professional and quality workers. I would definitely use them again and refer them to anyone!!! Honest and trustworthy!"),
+    ("Morgan W.", "Phenomenal customer service, was pleased to have someone come out and work for me who felt like cared and took care of every concern or thing I needed. Highly satisfied!!"),
+]
+
+
 def load_gallery(out_dir):
     """Reads photos from src/gallery/. File name format:
-         service__town__short-title__before.jpg   and   ...__after.jpg   (a before/after pair)
+         service__town__short-title__before.jpg   and   ...__after.jpg   (a before/after pair, shown as a slider)
+         add ...__during.jpg too for a 3-stage job (Before / During / After buttons)
          service__town__short-title.jpg                                  (a single photo)
-       service is one of: water, fire, mold, storm, bio.  Example: water__humble__kitchen-rebuild__before.jpg
+       service is one of: water, fire, mold, storm, bio, remodel.  Example: water__humble__kitchen-rebuild__before.jpg
        Photos are resized for the web automatically."""
     src = os.path.join(HERE, "src", "gallery")
     files = sorted(f for f in os.listdir(src) if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png", ".webp")) if os.path.isdir(src) else []

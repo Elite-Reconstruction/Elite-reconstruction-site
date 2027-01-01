@@ -67,3 +67,12 @@
     });
   });
 }
+
+// 3-stage gallery items: Before / During / After buttons
+document.querySelectorAll('.stages').forEach(box => {
+  box.querySelectorAll('.stage-btns button').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.stage;
+    box.querySelectorAll('img.st').forEach(i => i.classList.toggle('on', i.dataset.stage === k));
+    box.querySelectorAll('.stage-btns button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  }));
+});
